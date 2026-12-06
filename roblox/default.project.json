@@ -1,0 +1,36 @@
+{
+  "name": "WorldSirenTornado",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "SirenConfig": {
+        "$path": "src/ReplicatedStorage/SirenConfig.luau"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "WorldBuilder": {
+        "$path": "src/ServerScriptService/WorldBuilder.server.luau"
+      },
+      "SirenManager": {
+        "$path": "src/ServerScriptService/SirenManager.server.luau"
+      },
+      "TornadoManager": {
+        "$path": "src/ServerScriptService/TornadoManager.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "SirenAudioClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/SirenAudioClient.client.luau"
+        },
+        "GameController": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/GameController.client.luau"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3684 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX000001">
+		<Properties>
+			<string name="Name">Workspace</string>
+			<bool name="FilteringEnabled">true</bool>
+		</Properties>
+		<Item class="Part" referent="RBX000002">
+			<Properties>
+				<string name="Name">Baseplate</string>
+				<bool name="Anchored">true</bool>
+				<bool name="Locked">true</bool>
+				<Color3 name="Color3"><R>0.28</R><G>0.36</G><B>0.29</B></Color3>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>-3</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Vector3 name="size"><X>680</X><Y>6</Y><Z>680</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="SpawnLocation" referent="RBX000003">
+			<Properties>
+				<string name="Name">SpawnLocation</string>
+				<bool name="Anchored">true</bool>
+				<int name="Duration">0</int>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>0.7</Y><Z>16</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="SoundService" referent="RBX000004">
+		<Properties>
+			<string name="Name">SoundService</string>
+		</Properties>
+	</Item>
+	<Item class="Lighting" referent="RBX000005">
+		<Properties>
+			<string name="Name">Lighting</string>
+			<Color3 name="Ambient"><R>0.32</R><G>0.35</G><B>0.42</B></Color3>
+			<float name="Brightness">2</float>
+			<Color3 name="OutdoorAmbient"><R>0.42</R><G>0.46</G><B>0.52</B></Color3>
+			<string name="TimeOfDay">16:30:00</string>
+		</Properties>
+	</Item>
+	<Item class="ReplicatedStorage" referent="RBX000006">
+		<Properties>
+			<string name="Name">ReplicatedStorage</string>
+		</Properties>
+		<Item class="ModuleScript" referent="RBX000007">
+			<Properties>
+				<string name="Name">SirenConfig</string>
+				<ProtectedString name="Source"><![CDATA[--!strict
+-- Shared configuration for World Siren & Tornado Sandbox
+-- Lists all 12 real-world outdoor warning siren models across 6 countries.
+-- To assign custom Roblox Creator Store audio IDs per tower, replace any `soundId` below.
+
+local SirenConfig = {}
+
+SirenConfig.COUNTRY_ORDER = { "USA", "UK", "JPN", "DEU", "FRA", "ISR" }
+
+SirenConfig.SIREN_MAX_HEALTH = 100
+SirenConfig.SIREN_POINTS = 150
+SirenConfig.PROP_POINTS = 25
+
+SirenConfig.REMOTES = {
+	SirenCommand = "SirenCommand",
+	SirenStateSync = "SirenStateSync",
+	ToggleTornado = "ToggleTornado",
+	TornadoSurge = "TornadoSurge",
+	TornadoStateSync = "TornadoStateSync",
+	WorldRebuild = "WorldRebuild",
+	AlertBroadcast = "AlertBroadcast",
+	TeleportCountry = "TeleportCountry",
+}
+
+-- Hexagon layout around Global Dispatch Plaza at (0, 0, 0)
+local HEX_RADIUS = 175
+local function hexPos(angleDeg: number): Vector3
+	local rad = math.rad(angleDeg)
+	return Vector3.new(math.round(math.cos(rad) * HEX_RADIUS), 0, math.round(math.sin(rad) * HEX_RADIUS))
+end
+
+SirenConfig.COUNTRIES = {
+	USA = {
+		id = "USA",
+		name = "United States",
+		code = "USA",
+		sirenModel = "Thunderbolt 1000T & FS 2001-130",
+		zoneCenter = hexPos(-90),
+		sirenOffsets = {
+			Vector3.new(-28, 0, -18),
+			Vector3.new(28, 0, 18),
+		},
+		groundColor = Color3.fromRGB(115, 138, 84),
+		accentColor = Color3.fromRGB(238, 186, 48),
+		flagColors = {
+			Color3.fromRGB(178, 34, 52),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(60, 59, 110),
+		},
+		modes = { "Alert", "Wail", "Hi-Lo" },
+		defaultMode = "Alert",
+		soundId = "rbxassetid://9114221580",
+		modulation = {
+			pattern = "steady_rotary",
+			basePitch = 1.0,
+			minPitch = 0.74,
+			maxPitch = 1.22,
+			cycleSec = 4.4,
+			rotarySpeed = 2.5,
+		},
+		towers = {
+			{
+				modelName = "Federal Signal Thunderbolt 1000T",
+				shortName = "Thunderbolt 1000T",
+				manufacturer = "Federal Signal",
+				specs = "4/5-port supercharged · 440/550 Hz · 4 RPM",
+				visualType = "thunderbolt_1000t",
+				offset = Vector3.new(-28, 0, -18),
+				rotates = true,
+				rotarySpeed = 2.6,
+				spinUpSec = 1.9,
+				coastDownSec = 5.5,
+				pattern = "steady_rotary",
+				basePitch = 0.96,
+				minPitch = 0.72,
+				maxPitch = 1.18,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Federal Signal 2001-130",
+				shortName = "FS 2001-130",
+				manufacturer = "Federal Signal",
+				specs = "6-port rotary · 790 Hz (470–790 wail) · 3 RPM",
+				visualType = "fedsig_2001_130",
+				offset = Vector3.new(28, 0, 18),
+				rotates = true,
+				rotarySpeed = 2.0,
+				spinUpSec = 3.4,
+				coastDownSec = 7.0,
+				pattern = "steady_rotary",
+				basePitch = 1.26,
+				minPitch = 0.86,
+				maxPitch = 1.38,
+				soundId = "rbxassetid://9114221580",
+			},
+		},
+	},
+	UK = {
+		id = "UK",
+		name = "United Kingdom",
+		code = "UK",
+		sirenModel = "Carter 4HP & Gents Tritone",
+		zoneCenter = hexPos(-30),
+		sirenOffsets = {
+			Vector3.new(-26, 0, 18),
+			Vector3.new(26, 0, -18),
+		},
+		groundColor = Color3.fromRGB(82, 122, 86),
+		accentColor = Color3.fromRGB(224, 152, 42),
+		flagColors = {
+			Color3.fromRGB(1, 33, 105),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(200, 16, 46),
+		},
+		modes = { "Air Raid Wail", "All Clear", "Flood Alert" },
+		defaultMode = "Air Raid Wail",
+		soundId = "rbxassetid://9114221580",
+		modulation = {
+			pattern = "air_raid_wail",
+			basePitch = 0.88,
+			minPitch = 0.54,
+			maxPitch = 1.16,
+			cycleSec = 7.0,
+			rotarySpeed = 0,
+		},
+		towers = {
+			{
+				modelName = "Carter Brothers 4HP Double-Ended",
+				shortName = "Carter 4HP",
+				manufacturer = "Carter & Co.",
+				specs = "10/12-port WWII dual rotor · 400/480 Hz",
+				visualType = "carter_4hp",
+				offset = Vector3.new(-26, 0, 18),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 4.8,
+				coastDownSec = 8.5,
+				pattern = "air_raid_wail",
+				basePitch = 0.88,
+				minPitch = 0.54,
+				maxPitch = 1.14,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Gents of Leicester Tritone",
+				shortName = "Gents Tritone",
+				manufacturer = "Gent & Co.",
+				specs = "10/12/15-port municipal · 380/456/570 Hz",
+				visualType = "gents_tritone",
+				offset = Vector3.new(26, 0, -18),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 4.4,
+				coastDownSec = 7.8,
+				pattern = "air_raid_wail",
+				basePitch = 0.94,
+				minPitch = 0.58,
+				maxPitch = 1.22,
+				soundId = "rbxassetid://9114221580",
+			},
+		},
+	},
+	JPN = {
+		id = "JPN",
+		name = "Japan",
+		code = "JPN",
+		sirenModel = "TOA TC-651M & Line Array",
+		zoneCenter = hexPos(30),
+		sirenOffsets = {
+			Vector3.new(-26, 0, -20),
+			Vector3.new(26, 0, 20),
+		},
+		groundColor = Color3.fromRGB(104, 134, 102),
+		accentColor = Color3.fromRGB(224, 62, 82),
+		flagColors = {
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(188, 0, 45),
+			Color3.fromRGB(255, 255, 255),
+		},
+		modes = { "J-Alert", "Tsunami Wail", "Chime Test" },
+		defaultMode = "J-Alert",
+		soundId = "rbxassetid://9114221580",
+		modulation = {
+			pattern = "j_alert",
+			basePitch = 1.24,
+			minPitch = 0.96,
+			maxPitch = 1.48,
+			cycleSec = 3.2,
+			rotarySpeed = 0,
+		},
+		towers = {
+			{
+				modelName = "TOA TC-651M Bousai Musen",
+				shortName = "TOA TC-651M",
+				manufacturer = "TOA Corp.",
+				specs = "4x aluminum reflex horn · J-Alert / Chime",
+				visualType = "toa_tc651m",
+				offset = Vector3.new(-26, 0, -20),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "j_alert",
+				basePitch = 1.24,
+				minPitch = 0.96,
+				maxPitch = 1.48,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "TOA Vertical Horn Array",
+				shortName = "TOA Line Array",
+				manufacturer = "TOA Corp.",
+				specs = "Tsunami line-array mast · 420–900 Hz",
+				visualType = "toa_line_array",
+				offset = Vector3.new(26, 0, 20),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "j_alert",
+				basePitch = 1.12,
+				minPitch = 0.88,
+				maxPitch = 1.42,
+				soundId = "rbxassetid://9114221580",
+			},
+		},
+	},
+	DEU = {
+		id = "DEU",
+		name = "Germany",
+		code = "DEU",
+		sirenModel = "Elektror E57 & Hörmann HLS 273",
+		zoneCenter = hexPos(90),
+		sirenOffsets = {
+			Vector3.new(-28, 0, 16),
+			Vector3.new(28, 0, -16),
+		},
+		groundColor = Color3.fromRGB(92, 118, 84),
+		accentColor = Color3.fromRGB(232, 174, 42),
+		flagColors = {
+			Color3.fromRGB(0, 0, 0),
+			Color3.fromRGB(221, 0, 0),
+			Color3.fromRGB(255, 206, 0),
+		},
+		modes = { "Warnung", "Feueralarm", "Entwarnung" },
+		defaultMode = "Warnung",
+		soundId = "rbxassetid://9114221580",
+		modulation = {
+			pattern = "e57_wave",
+			basePitch = 0.78,
+			minPitch = 0.48,
+			maxPitch = 1.02,
+			cycleSec = 7.6,
+			rotarySpeed = 0,
+		},
+		towers = {
+			{
+				modelName = "Elektror / Hörmann E57",
+				shortName = "Elektror E57",
+				manufacturer = "Elektror / Hörmann",
+				specs = "9-port 5 kW motor · 420 Hz @ 2,800 RPM",
+				visualType = "elektror_e57",
+				offset = Vector3.new(-28, 0, 16),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 3.2,
+				coastDownSec = 6.2,
+				pattern = "e57_wave",
+				basePitch = 0.78,
+				minPitch = 0.48,
+				maxPitch = 1.02,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Hörmann HLS 273",
+				shortName = "Hörmann HLS 273",
+				manufacturer = "Hörmann",
+				specs = "4-horn compressed air · 420 Hz · 120 dB(A)",
+				visualType = "hormann_hls273",
+				offset = Vector3.new(28, 0, -16),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.35,
+				coastDownSec = 0.55,
+				pattern = "e57_wave",
+				basePitch = 0.84,
+				minPitch = 0.52,
+				maxPitch = 1.08,
+				soundId = "rbxassetid://9114221580",
+			},
+		},
+	},
+	FRA = {
+		id = "FRA",
+		name = "France",
+		code = "FRA",
+		sirenModel = "KM Europ 8-Port & ECN 2400",
+		zoneCenter = hexPos(150),
+		sirenOffsets = {
+			Vector3.new(-26, 0, -18),
+			Vector3.new(26, 0, 18),
+		},
+		groundColor = Color3.fromRGB(108, 132, 98),
+		accentColor = Color3.fromRGB(56, 124, 214),
+		flagColors = {
+			Color3.fromRGB(0, 35, 149),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(237, 41, 57),
+		},
+		modes = { "Signal National", "Monthly Test", "All Clear" },
+		defaultMode = "Signal National",
+		soundId = "rbxassetid://9114221580",
+		modulation = {
+			pattern = "saip_cycles",
+			basePitch = 0.96,
+			minPitch = 0.68,
+			maxPitch = 1.22,
+			cycleSec = 6.4,
+			rotarySpeed = 0,
+		},
+		towers = {
+			{
+				modelName = "KM Europ 8-Port (RNA)",
+				shortName = "KM Europ 8-Port",
+				manufacturer = "KM Europ",
+				specs = "8-port electromechanical · 380 Hz · 1.5s wind-up",
+				visualType = "km_europ_8port",
+				offset = Vector3.new(-26, 0, -18),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 1.5,
+				coastDownSec = 6.8,
+				pattern = "saip_cycles",
+				basePitch = 0.82,
+				minPitch = 0.56,
+				maxPitch = 1.08,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Hörmann ECN 2400 (SAIP)",
+				shortName = "ECN 2400 SAIP",
+				manufacturer = "Hörmann",
+				specs = "SAIP 4-horn electronic mast · 380–530 Hz",
+				visualType = "hormann_ecn2400",
+				offset = Vector3.new(26, 0, 18),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "saip_cycles",
+				basePitch = 0.98,
+				minPitch = 0.72,
+				maxPitch = 1.24,
+				soundId = "rbxassetid://9114221580",
+			},
+		},
+	},
+	ISR = {
+		id = "ISR",
+		name = "Israel",
+		code = "ISR",
+		sirenModel = "Hörmann ECN 3000 & ATI HPSS32",
+		zoneCenter = hexPos(210),
+		sirenOffsets = {
+			Vector3.new(-26, 0, 18),
+			Vector3.new(26, 0, -18),
+		},
+		groundColor = Color3.fromRGB(186, 164, 120),
+		accentColor = Color3.fromRGB(224, 52, 52),
+		flagColors = {
+			Color3.fromRGB(0, 56, 184),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(0, 56, 184),
+		},
+		modes = { "Red Alert", "Pulse Alert", "Test" },
+		defaultMode = "Red Alert",
+		soundId = "rbxassetid://9114221580",
+		modulation = {
+			pattern = "red_alert",
+			basePitch = 1.14,
+			minPitch = 0.78,
+			maxPitch = 1.44,
+			cycleSec = 3.6,
+			rotarySpeed = 0,
+		},
+		towers = {
+			{
+				modelName = "Hörmann ECN 3000 (Pikud HaOref)",
+				shortName = "ECN 3000",
+				manufacturer = "Hörmann",
+				specs = "Electronic 12-horn array · Azaka 400–780 Hz",
+				visualType = "hormann_ecn3000",
+				offset = Vector3.new(-26, 0, 18),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "red_alert",
+				basePitch = 1.14,
+				minPitch = 0.78,
+				maxPitch = 1.44,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "ATI Systems HPSS32 (Tzeva Adom)",
+				shortName = "ATI HPSS32",
+				manufacturer = "ATI Systems",
+				specs = "4-disc omni speaker station · Red Alert warble",
+				visualType = "ati_hpss32",
+				offset = Vector3.new(26, 0, -18),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "red_alert",
+				basePitch = 1.2,
+				minPitch = 0.82,
+				maxPitch = 1.48,
+				soundId = "rbxassetid://9114221580",
+			},
+		},
+	},
+}
+
+SirenConfig.EF_TIERS = {
+	{
+		rating = "EF1",
+		minScore = 0,
+		funnelRadius = 11,
+		funnelHeight = 56,
+		suctionRadius = 26,
+		damageRadius = 20,
+		damagePerSecond = 26,
+		walkSpeed = 28,
+		cameraDistance = 42,
+		lightningChance = 0.0,
+		color = Color3.fromRGB(168, 178, 192),
+	},
+	{
+		rating = "EF2",
+		minScore = 250,
+		funnelRadius = 15,
+		funnelHeight = 68,
+		suctionRadius = 34,
+		damageRadius = 25,
+		damagePerSecond = 34,
+		walkSpeed = 34,
+		cameraDistance = 52,
+		lightningChance = 0.0,
+		color = Color3.fromRGB(142, 152, 168),
+	},
+	{
+		rating = "EF3",
+		minScore = 650,
+		funnelRadius = 20,
+		funnelHeight = 82,
+		suctionRadius = 44,
+		damageRadius = 31,
+		damagePerSecond = 44,
+		walkSpeed = 40,
+		cameraDistance = 64,
+		lightningChance = 0.08,
+		color = Color3.fromRGB(116, 126, 144),
+	},
+	{
+		rating = "EF4",
+		minScore = 1200,
+		funnelRadius = 26,
+		funnelHeight = 98,
+		suctionRadius = 56,
+		damageRadius = 38,
+		damagePerSecond = 56,
+		walkSpeed = 46,
+		cameraDistance = 78,
+		lightningChance = 0.18,
+		color = Color3.fromRGB(92, 102, 120),
+	},
+	{
+		rating = "EF5",
+		minScore = 1900,
+		funnelRadius = 33,
+		funnelHeight = 116,
+		suctionRadius = 72,
+		damageRadius = 46,
+		damagePerSecond = 72,
+		walkSpeed = 54,
+		cameraDistance = 94,
+		lightningChance = 0.32,
+		color = Color3.fromRGB(70, 78, 96),
+	},
+}
+
+function SirenConfig.getTierForScore(score: number): (number, any)
+	local bestIdx = 1
+	for i, tier in ipairs(SirenConfig.EF_TIERS) do
+		if score >= tier.minScore then
+			bestIdx = i
+		end
+	end
+	return bestIdx, SirenConfig.EF_TIERS[bestIdx]
+end
+
+local function makeFlagRect(
+	parent: Instance,
+	size: UDim2,
+	pos: UDim2,
+	color: Color3,
+	zIndex: number,
+	rot: number?,
+	anchor: Vector2?
+): Frame
+	local f = Instance.new("Frame")
+	f.Size = size
+	f.Position = pos
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	f.ZIndex = zIndex
+	if rot then
+		f.Rotation = rot
+	end
+	if anchor then
+		f.AnchorPoint = anchor
+	end
+	f.Parent = parent
+	return f
+end
+
+function SirenConfig.populateFlagGui(countryId: string, container: GuiObject, mirrored: boolean?)
+	for _, child in ipairs(container:GetChildren()) do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+
+	container.ClipsDescendants = true
+	container.BorderSizePixel = 0
+	container.BackgroundTransparency = 0
+	local isMirrored = mirrored == true
+
+	if countryId == "USA" then
+		container.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		local sh = 1 / 13
+		for i = 0, 12, 2 do
+			makeFlagRect(
+				container,
+				UDim2.fromScale(1, sh + 0.004),
+				UDim2.fromScale(0, i * sh),
+				Color3.fromRGB(178, 34, 52),
+				1
+			)
+		end
+
+		local cantonX = if isMirrored then 0.6 else 0
+		local cantonH = 7 * sh
+		local canton = makeFlagRect(
+			container,
+			UDim2.fromScale(0.4, cantonH),
+			UDim2.fromScale(cantonX, 0),
+			Color3.fromRGB(60, 59, 110),
+			2
+		)
+		for row = 0, 8 do
+			local count = if row % 2 == 0 then 6 else 5
+			local cy = (row + 1) / 10
+			for col = 0, count - 1 do
+				local off = if row % 2 == 0 then 1 else 2
+				local cx = (col * 2 + off) / 12
+				local star = makeFlagRect(
+					canton,
+					UDim2.fromScale(0.068, 0.072),
+					UDim2.fromScale(cx, cy),
+					Color3.fromRGB(255, 255, 255),
+					3,
+					nil,
+					Vector2.new(0.5, 0.5)
+				)
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = UDim.new(1, 0)
+				corner.Parent = star
+			end
+		end
+	elseif countryId == "UK" then
+		local navy = Color3.fromRGB(1, 33, 105)
+		local white = Color3.fromRGB(255, 255, 255)
+		local red = Color3.fromRGB(200, 16, 46)
+		container.BackgroundColor3 = navy
+
+		makeFlagRect(container, UDim2.fromScale(1.45, 0.19), UDim2.fromScale(0.5, 0.5), white, 1, 33.69, Vector2.new(0.5, 0.5))
+		makeFlagRect(container, UDim2.fromScale(1.45, 0.19), UDim2.fromScale(0.5, 0.5), white, 1, -33.69, Vector2.new(0.5, 0.5))
+
+		local sgn = if isMirrored then -1 else 1
+		local dx = 0.022 * sgn
+		local dy = 0.050 * sgn
+		local quadrants = {
+			{ pos = UDim2.fromScale(0, 0), rot = 33.69, off = UDim2.fromScale(0.5 - dx, 0.5 + dy) },
+			{ pos = UDim2.fromScale(0.5, 0.5), rot = 33.69, off = UDim2.fromScale(0.5 + dx, 0.5 - dy) },
+			{ pos = UDim2.fromScale(0.5, 0), rot = -33.69, off = UDim2.fromScale(0.5 - dx, 0.5 - dy) },
+			{ pos = UDim2.fromScale(0, 0.5), rot = -33.69, off = UDim2.fromScale(0.5 + dx, 0.5 + dy) },
+		}
+		for _, q in ipairs(quadrants) do
+			local qFrame = Instance.new("Frame")
+			qFrame.Size = UDim2.fromScale(0.502, 0.502)
+			qFrame.Position = q.pos
+			qFrame.BackgroundTransparency = 1
+			qFrame.ClipsDescendants = true
+			qFrame.BorderSizePixel = 0
+			qFrame.ZIndex = 2
+			qFrame.Parent = container
+			makeFlagRect(qFrame, UDim2.fromScale(2.8, 0.12), q.off, red, 2, q.rot, Vector2.new(0.5, 0.5))
+		end
+
+		makeFlagRect(container, UDim2.fromScale(7 / 30, 1), UDim2.fromScale(0.5, 0.5), white, 3, nil, Vector2.new(0.5, 0.5))
+		makeFlagRect(container, UDim2.fromScale(1, 7 / 20), UDim2.fromScale(0.5, 0.5), white, 3, nil, Vector2.new(0.5, 0.5))
+		makeFlagRect(container, UDim2.fromScale(4 / 30, 1), UDim2.fromScale(0.5, 0.5), red, 4, nil, Vector2.new(0.5, 0.5))
+		makeFlagRect(container, UDim2.fromScale(1, 4 / 20), UDim2.fromScale(0.5, 0.5), red, 4, nil, Vector2.new(0.5, 0.5))
+	elseif countryId == "JPN" then
+		container.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		local disc = makeFlagRect(
+			container,
+			UDim2.fromScale(0.4, 0.6),
+			UDim2.fromScale(0.5, 0.5),
+			Color3.fromRGB(188, 0, 45),
+			1,
+			nil,
+			Vector2.new(0.5, 0.5)
+		)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = disc
+	elseif countryId == "FRA" then
+		local blue = Color3.fromRGB(0, 35, 149)
+		local white = Color3.fromRGB(255, 255, 255)
+		local red = Color3.fromRGB(237, 41, 57)
+		local order = if isMirrored then { red, white, blue } else { blue, white, red }
+		container.BackgroundColor3 = white
+		for idx, col in ipairs(order) do
+			makeFlagRect(container, UDim2.fromScale(1 / 3 + 0.006, 1), UDim2.fromScale((idx - 1) / 3, 0), col, 1)
+		end
+	elseif countryId == "DEU" then
+		local colors = {
+			Color3.fromRGB(0, 0, 0),
+			Color3.fromRGB(221, 0, 0),
+			Color3.fromRGB(255, 206, 0),
+		}
+		container.BackgroundColor3 = colors[2]
+		for idx, col in ipairs(colors) do
+			makeFlagRect(container, UDim2.fromScale(1, 1 / 3 + 0.006), UDim2.fromScale(0, (idx - 1) / 3), col, 1)
+		end
+	elseif countryId == "ISR" then
+		local blue = Color3.fromRGB(0, 56, 184)
+		container.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		makeFlagRect(container, UDim2.fromScale(1, 0.14), UDim2.fromScale(0, 0.1), blue, 1)
+		makeFlagRect(container, UDim2.fromScale(1, 0.14), UDim2.fromScale(0, 0.76), blue, 1)
+
+		local starBox = Instance.new("Frame")
+		starBox.Size = UDim2.fromScale(0.28, 0.42)
+		starBox.Position = UDim2.fromScale(0.5, 0.5)
+		starBox.AnchorPoint = Vector2.new(0.5, 0.5)
+		starBox.BackgroundTransparency = 1
+		starBox.BorderSizePixel = 0
+		starBox.ZIndex = 2
+		starBox.Parent = container
+
+		local bars = {
+			{ 0.5, 0.73, 0 },
+			{ 0.301, 0.385, -60 },
+			{ 0.699, 0.385, 60 },
+			{ 0.5, 0.27, 0 },
+			{ 0.301, 0.615, 60 },
+			{ 0.699, 0.615, -60 },
+		}
+		for _, b in ipairs(bars) do
+			makeFlagRect(
+				starBox,
+				UDim2.fromScale(0.84, 0.085),
+				UDim2.fromScale(b[1], b[2]),
+				blue,
+				2,
+				b[3],
+				Vector2.new(0.5, 0.5)
+			)
+		end
+	end
+end
+
+return SirenConfig
+]]></ProtectedString>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="ServerScriptService" referent="RBX000008">
+		<Properties>
+			<string name="Name">ServerScriptService</string>
+		</Properties>
+		<Item class="Script" referent="RBX000009">
+			<Properties>
+				<string name="Name">WorldBuilder</string>
+				<bool name="Disabled">false</bool>
+				<ProtectedString name="Source"><![CDATA[--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local SirenConfig = require(ReplicatedStorage:WaitForChild("SirenConfig"))
+
+-- Create Remotes synchronously before other scripts wait on them
+local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
+if not remotesFolder then
+	remotesFolder = Instance.new("Folder")
+	remotesFolder.Name = "Remotes"
+	remotesFolder.Parent = ReplicatedStorage
+end
+
+for _, remoteName in pairs(SirenConfig.REMOTES) do
+	if not remotesFolder:FindFirstChild(remoteName) then
+		local remote = Instance.new("RemoteEvent")
+		remote.Name = remoteName
+		remote.Parent = remotesFolder
+	end
+end
+
+-- Create internal server BindableEvents
+local serverEventsFolder = ServerStorage:FindFirstChild("ServerEvents")
+if not serverEventsFolder then
+	serverEventsFolder = Instance.new("Folder")
+	serverEventsFolder.Name = "ServerEvents"
+	serverEventsFolder.Parent = ServerStorage
+end
+
+local function ensureBindable(name: string): BindableEvent
+	local existing = serverEventsFolder:FindFirstChild(name)
+	if existing and existing:IsA("BindableEvent") then
+		return existing
+	end
+	local ev = Instance.new("BindableEvent")
+	ev.Name = name
+	ev.Parent = serverEventsFolder
+	return ev
+end
+
+local onWorldRebuilt = ensureBindable("OnWorldRebuilt")
+ensureBindable("SirenDamageRequest")
+
+local function createPart(props: {
+	Name: string?,
+	Size: Vector3,
+	CFrame: CFrame?,
+	Position: Vector3?,
+	Color: Color3?,
+	Material: Enum.Material?,
+	Shape: Enum.PartType?,
+	Anchored: boolean?,
+	CanCollide: boolean?,
+	Transparency: number?,
+	Parent: Instance,
+}): Part
+	local part = Instance.new("Part")
+	part.Name = props.Name or "Part"
+	part.Size = props.Size
+	if props.CFrame then
+		part.CFrame = props.CFrame
+	elseif props.Position then
+		part.Position = props.Position
+	end
+	part.Color = props.Color or Color3.fromRGB(160, 160, 160)
+	part.Material = props.Material or Enum.Material.SmoothPlastic
+	part.Shape = props.Shape or Enum.PartType.Block
+	part.Anchored = if props.Anchored ~= nil then props.Anchored else true
+	part.CanCollide = if props.CanCollide ~= nil then props.CanCollide else true
+	part.Transparency = props.Transparency or 0
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = props.Parent
+	return part
+end
+
+local function buildStaticTerrain()
+	-- Remove starter placeholder Baseplate/SpawnLocation if present
+	local starterPlate = Workspace:FindFirstChild("Baseplate")
+	if starterPlate then
+		starterPlate:Destroy()
+	end
+	local starterSpawn = Workspace:FindFirstChild("SpawnLocation")
+	if starterSpawn then
+		starterSpawn:Destroy()
+	end
+
+	local existingMap = Workspace:FindFirstChild("StaticWorld")
+	if existingMap then
+		existingMap:Destroy()
+	end
+
+	local staticWorld = Instance.new("Folder")
+	staticWorld.Name = "StaticWorld"
+	staticWorld.Parent = Workspace
+
+	-- Main world slab (top surface at Y = 0)
+	createPart({
+		Name = "WorldGround",
+		Size = Vector3.new(680, 6, 680),
+		Position = Vector3.new(0, -3, 0),
+		Color = Color3.fromRGB(72, 92, 74),
+		Material = Enum.Material.Grass,
+		Parent = staticWorld,
+	})
+
+	-- Boundary walls (subtle low curb)
+	local borderOffsets = {
+		{ Vector3.new(0, 2, -338), Vector3.new(680, 4, 4) },
+		{ Vector3.new(0, 2, 338), Vector3.new(680, 4, 4) },
+		{ Vector3.new(-338, 2, 0), Vector3.new(4, 4, 680) },
+		{ Vector3.new(338, 2, 0), Vector3.new(4, 4, 680) },
+	}
+	for idx, info in ipairs(borderOffsets) do
+		createPart({
+			Name = "Boundary_" .. tostring(idx),
+			Size = info[2],
+			Position = info[1],
+			Color = Color3.fromRGB(48, 54, 62),
+			Material = Enum.Material.Concrete,
+			Parent = staticWorld,
+		})
+	end
+
+	-- Central Global Dispatch Plaza
+	createPart({
+		Name = "PlazaPad",
+		Size = Vector3.new(4, 84, 84),
+		CFrame = CFrame.new(0, -1.8, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Shape = Enum.PartType.Cylinder,
+		Color = Color3.fromRGB(64, 70, 82),
+		Material = Enum.Material.Concrete,
+		Parent = staticWorld,
+	})
+
+	local spawnLoc = Instance.new("SpawnLocation")
+	spawnLoc.Name = "PlazaSpawn"
+	spawnLoc.Size = Vector3.new(12, 1, 12)
+	spawnLoc.Position = Vector3.new(0, 0.7, 16)
+	spawnLoc.Anchored = true
+	spawnLoc.CanCollide = true
+	spawnLoc.Neutral = true
+	spawnLoc.Material = Enum.Material.SmoothPlastic
+	spawnLoc.Color = Color3.fromRGB(45, 110, 175)
+	spawnLoc.Duration = 0
+	spawnLoc.Parent = staticWorld
+
+	-- Dispatch Console Desk at origin
+	local deskBase = createPart({
+		Name = "DispatchDesk",
+		Size = Vector3.new(14, 4, 7),
+		Position = Vector3.new(0, 2.2, -10),
+		Color = Color3.fromRGB(36, 42, 54),
+		Material = Enum.Material.Metal,
+		Parent = staticWorld,
+	})
+
+	createPart({
+		Name = "DispatchHoloTable",
+		Size = Vector3.new(11, 0.6, 5),
+		Position = Vector3.new(0, 4.5, -10),
+		Color = Color3.fromRGB(38, 175, 232),
+		Material = Enum.Material.Neon,
+		Transparency = 0.2,
+		Parent = staticWorld,
+	})
+
+	local deskPrompt = Instance.new("ProximityPrompt")
+	deskPrompt.Name = "OpenDispatchPrompt"
+	deskPrompt.ActionText = "Open Global Siren Dispatch"
+	deskPrompt.ObjectText = "World Emergency Console"
+	deskPrompt.KeyboardKeyCode = Enum.KeyCode.E
+	deskPrompt.HoldDuration = 0
+	deskPrompt.MaxActivationDistance = 14
+	deskPrompt.RequiresLineOfSight = false
+	deskPrompt.Parent = deskBase
+
+	local plazaSign = Instance.new("BillboardGui")
+	plazaSign.Name = "DispatchSign"
+	plazaSign.Adornee = deskBase
+	plazaSign.Size = UDim2.fromOffset(260, 64)
+	plazaSign.StudsOffset = Vector3.new(0, 7, 0)
+	plazaSign.MaxDistance = 160
+	plazaSign.Parent = deskBase
+
+	local signLabel = Instance.new("TextLabel")
+	signLabel.Size = UDim2.fromScale(1, 1)
+	signLabel.BackgroundColor3 = Color3.fromRGB(18, 22, 30)
+	signLabel.BackgroundTransparency = 0.25
+	signLabel.TextColor3 = Color3.fromRGB(240, 245, 255)
+	signLabel.Font = Enum.Font.GothamBold
+	signLabel.TextScaled = true
+	signLabel.Text = "GLOBAL SIREN DISPATCH\n[M] Console  |  [T] Become Tornado"
+	signLabel.Parent = plazaSign
+
+	-- Build roads and zone pads for each country
+	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local country = SirenConfig.COUNTRIES[countryId]
+		local center: Vector3 = country.zoneCenter
+		local roadVec = Vector3.new(center.X, 0, center.Z)
+		local dist = roadVec.Magnitude
+		local mid = roadVec * 0.5
+		local look = CFrame.lookAt(mid + Vector3.new(0, 0.12, 0), center + Vector3.new(0, 0.12, 0))
+
+		createPart({
+			Name = "Road_" .. countryId,
+			Size = Vector3.new(12, 0.3, math.max(10, dist - 28)),
+			CFrame = look,
+			Color = Color3.fromRGB(58, 62, 70),
+			Material = Enum.Material.Asphalt,
+			Parent = staticWorld,
+		})
+
+		-- Country zone pad
+		createPart({
+			Name = "ZonePad_" .. countryId,
+			Size = Vector3.new(0.6, 128, 128),
+			CFrame = CFrame.new(center.X, 0.05, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = country.groundColor,
+			Material = Enum.Material.Grass,
+			Parent = staticWorld,
+		})
+
+		-- Flagpole, gold finial, and two-sided 3:2 flag cloth with SurfaceGui
+		local flagBasePos = center + Vector3.new(0, 0, -44)
+		createPart({
+			Name = "FlagPole_" .. countryId,
+			Size = Vector3.new(26, 1.2, 1.2),
+			CFrame = CFrame.new(flagBasePos.X, 13, flagBasePos.Z) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(220, 224, 230),
+			Material = Enum.Material.Metal,
+			Parent = staticWorld,
+		})
+
+		createPart({
+			Name = "FlagFinial_" .. countryId,
+			Size = Vector3.new(1.8, 1.8, 1.8),
+			Position = Vector3.new(flagBasePos.X, 26.2, flagBasePos.Z),
+			Shape = Enum.PartType.Ball,
+			Color = Color3.fromRGB(238, 198, 72),
+			Material = Enum.Material.Metal,
+			Parent = staticWorld,
+		})
+
+		local flagCloth = createPart({
+			Name = "FlagCloth_" .. countryId,
+			Size = Vector3.new(10.5, 7, 0.25),
+			Position = Vector3.new(flagBasePos.X + 5.85, 22.0, flagBasePos.Z),
+			Color = Color3.fromRGB(245, 247, 250),
+			Material = Enum.Material.Fabric,
+			Parent = staticWorld,
+		})
+
+		for _, faceDef in ipairs({
+			{ name = "FlagFaceBack", face = Enum.NormalId.Back, mirrored = false },
+			{ name = "FlagFaceFront", face = Enum.NormalId.Front, mirrored = true },
+		}) do
+			local surfaceGui = Instance.new("SurfaceGui")
+			surfaceGui.Name = faceDef.name
+			surfaceGui.Face = faceDef.face
+			surfaceGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+			surfaceGui.CanvasSize = Vector2.new(300, 200)
+			surfaceGui.LightInfluence = 0.25
+			surfaceGui.Parent = flagCloth
+
+			local flagFrame = Instance.new("Frame")
+			flagFrame.Name = "FlagRoot"
+			flagFrame.Size = UDim2.fromScale(1, 1)
+			flagFrame.BorderSizePixel = 0
+			flagFrame.Parent = surfaceGui
+			SirenConfig.populateFlagGui(countryId, flagFrame, faceDef.mirrored)
+		end
+
+		local zoneSignPart = createPart({
+			Name = "ZoneBanner_" .. countryId,
+			Size = Vector3.new(2, 2, 2),
+			Position = Vector3.new(flagBasePos.X, 27, flagBasePos.Z),
+			Transparency = 1,
+			CanCollide = false,
+			Parent = staticWorld,
+		})
+
+		local banner = Instance.new("BillboardGui")
+		banner.Name = "CountryBanner"
+		banner.Adornee = zoneSignPart
+		banner.Size = UDim2.fromOffset(220, 56)
+		banner.StudsOffset = Vector3.new(0, 2, 0)
+		banner.MaxDistance = 260
+		banner.Parent = zoneSignPart
+
+		local bannerLabel = Instance.new("TextLabel")
+		bannerLabel.Size = UDim2.fromScale(1, 1)
+		bannerLabel.BackgroundColor3 = Color3.fromRGB(20, 24, 30)
+		bannerLabel.BackgroundTransparency = 0.2
+		bannerLabel.TextColor3 = country.accentColor
+		bannerLabel.Font = Enum.Font.GothamBold
+		bannerLabel.TextScaled = true
+		bannerLabel.Text = string.upper(country.name) .. "\n" .. country.sirenModel
+		bannerLabel.Parent = banner
+	end
+end
+
+local function buildSirenHeadGeometry(
+	visualType: string,
+	rotates: boolean,
+	pivotPos: Vector3,
+	parentFolder: Folder,
+	accentColor: Color3
+)
+	if visualType == "thunderbolt_1000t" then
+		-- Yellow Federal Signal Thunderbolt 1000T directional blower & flared horn
+		createPart({
+			Name = "HeadChopperBox",
+			Size = Vector3.new(3.6, 2.8, 3.6),
+			Position = pivotPos,
+			Color = Color3.fromRGB(242, 196, 44),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "HeadHorn",
+			Size = Vector3.new(2.8, 2.6, 5.4),
+			Position = pivotPos + Vector3.new(0, 0.2, -3.5),
+			Color = Color3.fromRGB(234, 184, 34),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "HornMouth",
+			Size = Vector3.new(3.8, 3.4, 1.0),
+			Position = pivotPos + Vector3.new(0, 0.2, -6.0),
+			Color = Color3.fromRGB(36, 38, 44),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "fedsig_2001_130" then
+		-- Federal Signal 2001-130 rotator gearbox + white fiberglass projector cone
+		createPart({
+			Name = "RotatorBox",
+			Size = Vector3.new(2.8, 2.4, 2.8),
+			Position = pivotPos - Vector3.new(0, 1.4, 0),
+			Color = Color3.fromRGB(92, 98, 108),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "RotorDrum",
+			Size = Vector3.new(3.2, 3.2, 3.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.6, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(224, 228, 234),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ProjectorCone",
+			Size = Vector3.new(4.2, 4.0, 5.0),
+			Position = pivotPos + Vector3.new(0, 0.6, -3.6),
+			Color = Color3.fromRGB(246, 248, 250),
+			Material = Enum.Material.SmoothPlastic,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ConeMouth",
+			Size = Vector3.new(4.4, 4.2, 0.6),
+			Position = pivotPos + Vector3.new(0, 0.6, -6.0),
+			Color = Color3.fromRGB(36, 40, 46),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "carter_4hp" then
+		-- Carter Brothers 4HP Double-Ended twin WWII shrouded rotors
+		createPart({
+			Name = "CarterMotorBarrel",
+			Size = Vector3.new(2.4, 2.6, 2.4),
+			Position = pivotPos,
+			Color = Color3.fromRGB(48, 54, 58),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "CarterRotorLeft",
+			Size = Vector3.new(2.4, 3.4, 3.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(-2.4, 0.2, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(46, 84, 54),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "CarterRotorRight",
+			Size = Vector3.new(2.4, 3.4, 3.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(2.4, 0.2, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(46, 84, 54),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "CarterRainHood",
+			Size = Vector3.new(7.4, 0.6, 3.8),
+			Position = pivotPos + Vector3.new(0, 2.1, 0),
+			Color = Color3.fromRGB(38, 70, 44),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "gents_tritone" then
+		-- Gents of Leicester vertical slotted cast-iron 10/12/15-port bell housing
+		createPart({
+			Name = "GentsStator",
+			Size = Vector3.new(3.4, 4.2, 3.4),
+			Position = pivotPos,
+			Color = Color3.fromRGB(46, 86, 54),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "GentsDome",
+			Size = Vector3.new(2.0, 5.2, 5.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(56, 102, 66),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "toa_tc651m" then
+		-- TOA TC-651M 4x weatherproof reflex horn cluster + solar panel + Yagi antenna
+		createPart({
+			Name = "HeadHub",
+			Size = Vector3.new(2.2, 3.2, 2.2),
+			Position = pivotPos,
+			Color = Color3.fromRGB(235, 238, 242),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		local hornOffsets = {
+			{ Vector3.new(0, 0.4, -2.3), Vector3.new(1.9, 1.9, 3.0) },
+			{ Vector3.new(0, 0.4, 2.3), Vector3.new(1.9, 1.9, 3.0) },
+			{ Vector3.new(-2.3, 0.4, 0), Vector3.new(3.0, 1.9, 1.9) },
+			{ Vector3.new(2.3, 0.4, 0), Vector3.new(3.0, 1.9, 1.9) },
+		}
+		for i, info in ipairs(hornOffsets) do
+			createPart({
+				Name = "TOAHorn_" .. tostring(i),
+				Size = info[2],
+				Position = pivotPos + info[1],
+				Color = Color3.fromRGB(242, 244, 248),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		createPart({
+			Name = "SolarPanel",
+			Size = Vector3.new(4.4, 0.3, 3.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.8, 0)) * CFrame.Angles(math.rad(22), 0, 0),
+			Color = Color3.fromRGB(24, 52, 118),
+			Material = Enum.Material.Glass,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "YagiAntenna",
+			Size = Vector3.new(0.25, 3.2, 0.25),
+			Position = pivotPos + Vector3.new(0, 4.4, 0),
+			Color = Color3.fromRGB(190, 198, 208),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "toa_line_array" then
+		-- TOA Vertical Horn Array tsunami stacked speaker column
+		createPart({
+			Name = "LineArraySpine",
+			Size = Vector3.new(2.2, 7.2, 2.2),
+			Position = pivotPos + Vector3.new(0, 0.8, 0),
+			Color = Color3.fromRGB(228, 232, 238),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for modIdx = 1, 4 do
+			createPart({
+				Name = "ArrayHorn_" .. tostring(modIdx),
+				Size = Vector3.new(3.8, 1.1, 3.2),
+				Position = pivotPos + Vector3.new(0, -1.8 + (modIdx - 1) * 1.5, -0.4),
+				Color = Color3.fromRGB(240, 244, 248),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+	elseif visualType == "elektror_e57" then
+		-- Elektror / Hörmann E57 9-port stator + wide conical mushroom Schutzdach
+		createPart({
+			Name = "E57Stator",
+			Size = Vector3.new(2.8, 2.2, 2.8),
+			Position = pivotPos - Vector3.new(0, 0.6, 0),
+			Color = Color3.fromRGB(108, 114, 124),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "E57MushroomCap",
+			Size = Vector3.new(1.5, 7.6, 7.6),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(152, 158, 168),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "hormann_hls273" then
+		-- Hörmann HLS 273 4 square radial fiberglass compressed-air horns
+		createPart({
+			Name = "HLSHead",
+			Size = Vector3.new(2.6, 2.6, 2.6),
+			Position = pivotPos,
+			Color = Color3.fromRGB(102, 108, 118),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		local radial = {
+			{ Vector3.new(0, 0.2, -2.5), Vector3.new(2.2, 2.2, 3.2) },
+			{ Vector3.new(0, 0.2, 2.5), Vector3.new(2.2, 2.2, 3.2) },
+			{ Vector3.new(-2.5, 0.2, 0), Vector3.new(3.2, 2.2, 2.2) },
+			{ Vector3.new(2.5, 0.2, 0), Vector3.new(3.2, 2.2, 2.2) },
+		}
+		for i, info in ipairs(radial) do
+			createPart({
+				Name = "HLSHorn_" .. tostring(i),
+				Size = info[2],
+				Position = pivotPos + info[1],
+				Color = Color3.fromRGB(206, 212, 220),
+				Material = Enum.Material.SmoothPlastic,
+				Parent = parentFolder,
+			})
+		end
+	elseif visualType == "km_europ_8port" then
+		-- KM Europ 8-Port French RNA electromechanical cylindrical stator + hood
+		createPart({
+			Name = "KMEuropDrum",
+			Size = Vector3.new(3.4, 3.6, 3.6),
+			CFrame = CFrame.new(pivotPos) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(84, 92, 104),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "KMRainCap",
+			Size = Vector3.new(1.2, 5.4, 5.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(132, 140, 152),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "hormann_ecn2400" then
+		-- Hörmann ECN 2400 SAIP 4-tier rectangular electronic horn mast
+		createPart({
+			Name = "ECN2400Column",
+			Size = Vector3.new(2.2, 5.6, 2.2),
+			Position = pivotPos + Vector3.new(0, 0.4, 0),
+			Color = Color3.fromRGB(48, 84, 146),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for tier = 1, 4 do
+			createPart({
+				Name = "ECN2400Horn_" .. tostring(tier),
+				Size = Vector3.new(5.2, 0.9, 2.8),
+				Position = pivotPos + Vector3.new(0, -1.6 + (tier - 1) * 1.35, 0),
+				Color = Color3.fromRGB(82, 128, 194),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+	elseif visualType == "hormann_ecn3000" then
+		-- Hörmann ECN 3000 Pikud HaOref multi-tier rectangular horn array
+		createPart({
+			Name = "ECN3000Spine",
+			Size = Vector3.new(2.2, 6.2, 2.2),
+			Position = pivotPos + Vector3.new(0, 0.5, 0),
+			Color = Color3.fromRGB(218, 222, 228),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for tier = 1, 3 do
+			createPart({
+				Name = "ECN3000Tier_" .. tostring(tier),
+				Size = Vector3.new(5.6, 1.2, 3.2),
+				Position = pivotPos + Vector3.new(0, -1.3 + (tier - 1) * 1.75, 0),
+				Color = Color3.fromRGB(236, 238, 242),
+				Material = Enum.Material.SmoothPlastic,
+				Parent = parentFolder,
+			})
+		end
+	else
+		-- ATI Systems HPSS32 stacked circular omni speaker discs
+		createPart({
+			Name = "ATICore",
+			Size = Vector3.new(2.0, 5.6, 2.0),
+			Position = pivotPos + Vector3.new(0, 0.3, 0),
+			Color = Color3.fromRGB(228, 222, 208),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for disc = 1, 4 do
+			createPart({
+				Name = "ATIDisc_" .. tostring(disc),
+				Size = Vector3.new(0.7, 4.8, 4.8),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.6 + (disc - 1) * 1.35, 0))
+					* CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = if disc == 3 then accentColor else Color3.fromRGB(238, 234, 224),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+	end
+
+	-- Directional acoustic beam cone for rotating models
+	if rotates then
+		createPart({
+			Name = "BeamCone",
+			Size = Vector3.new(6.5, 5.0, 26),
+			Position = pivotPos + Vector3.new(0, 0.2, -18),
+			Color = accentColor,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Transparency = 1,
+			Parent = parentFolder,
+		})
+	end
+end
+
+local function buildSingleSiren(country: any, tower: any, index: number, worldPos: Vector3, sirensFolder: Folder)
+	local sirenId = country.id .. "_" .. tostring(index)
+	local model = Instance.new("Model")
+	model.Name = sirenId
+	model:SetAttribute("SirenId", sirenId)
+	model:SetAttribute("CountryId", country.id)
+	model:SetAttribute("Index", index)
+	model:SetAttribute("ModelName", tower.modelName)
+	model:SetAttribute("ShortName", tower.shortName)
+	model:SetAttribute("VisualType", tower.visualType)
+	model:SetAttribute("Rotates", tower.rotates)
+	model:SetAttribute("RotarySpeed", tower.rotarySpeed)
+	model:SetAttribute("SpinUpSec", tower.spinUpSec)
+	model:SetAttribute("CoastDownSec", tower.coastDownSec)
+	model:SetAttribute("Active", false)
+	model:SetAttribute("Destroyed", false)
+	model:SetAttribute("Mode", country.defaultMode)
+	model:SetAttribute("Health", SirenConfig.SIREN_MAX_HEALTH)
+	model:SetAttribute("MaxHealth", SirenConfig.SIREN_MAX_HEALTH)
+	model:SetAttribute("DebrisLaunched", false)
+
+	local basePad = createPart({
+		Name = "BasePad",
+		Size = Vector3.new(8, 1.2, 8),
+		Position = worldPos + Vector3.new(0, 0.6, 0),
+		Color = Color3.fromRGB(74, 78, 86),
+		Material = Enum.Material.Concrete,
+		Parent = model,
+	})
+
+	local controlBox = createPart({
+		Name = "ControlBox",
+		Size = Vector3.new(2.6, 4.2, 1.8),
+		Position = worldPos + Vector3.new(0, 3.2, 2.2),
+		Color = Color3.fromRGB(92, 98, 108),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+
+	-- Model-specific ground hardware (Thunderbolt blower box / HLS air bunker)
+	if tower.visualType == "thunderbolt_1000t" then
+		createPart({
+			Name = "BlowerCabinet",
+			Size = Vector3.new(3.2, 4.2, 2.6),
+			Position = worldPos + Vector3.new(3.0, 3.2, 0),
+			Color = Color3.fromRGB(234, 184, 34),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "AirRiserPipe",
+			Size = Vector3.new(22, 0.55, 0.55),
+			CFrame = CFrame.new(worldPos + Vector3.new(1.5, 12, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(234, 184, 34),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	elseif tower.visualType == "hormann_hls273" then
+		createPart({
+			Name = "CompressedAirTank",
+			Size = Vector3.new(3.4, 3.6, 4.2),
+			Position = worldPos + Vector3.new(-3.1, 2.8, 0),
+			Color = Color3.fromRGB(108, 114, 124),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	elseif tower.visualType == "fedsig_2001_130" then
+		createPart({
+			Name = "BatteryCabinetLeft",
+			Size = Vector3.new(1.4, 2.8, 1.8),
+			Position = worldPos + Vector3.new(-1.4, 8.5, 0),
+			Color = Color3.fromRGB(210, 214, 220),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "BatteryCabinetRight",
+			Size = Vector3.new(1.4, 2.8, 1.8),
+			Position = worldPos + Vector3.new(1.4, 8.5, 0),
+			Color = Color3.fromRGB(210, 214, 220),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "SirenTogglePrompt"
+	prompt.ActionText = "Activate / Silence Siren"
+	prompt.ObjectText = tower.modelName .. " (" .. country.code .. ")"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = controlBox
+
+	local pole = createPart({
+		Name = "Pole",
+		Size = Vector3.new(22, 1.6, 1.6),
+		CFrame = CFrame.new(worldPos + Vector3.new(0, 12, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Shape = Enum.PartType.Cylinder,
+		Color = Color3.fromRGB(122, 128, 138),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+
+	local pivotPos = worldPos + Vector3.new(0, 23.6, 0)
+	local headPivot = createPart({
+		Name = "HeadPivot",
+		Size = Vector3.new(1.5, 1.5, 1.5),
+		Position = pivotPos,
+		Transparency = 1,
+		CanCollide = false,
+		Parent = model,
+	})
+
+	local headFolder = Instance.new("Folder")
+	headFolder.Name = "HeadParts"
+	headFolder.Parent = model
+	buildSirenHeadGeometry(tower.visualType, tower.rotates, pivotPos, headFolder, country.accentColor)
+
+	local beacon = createPart({
+		Name = "Beacon",
+		Size = Vector3.new(1.8, 1.8, 1.8),
+		Position = pivotPos + Vector3.new(0, 4.2, 0),
+		Shape = Enum.PartType.Ball,
+		Color = Color3.fromRGB(65, 65, 72),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = model,
+	})
+
+	local beaconLight = Instance.new("PointLight")
+	beaconLight.Name = "BeaconLight"
+	beaconLight.Color = country.accentColor
+	beaconLight.Range = 46
+	beaconLight.Brightness = 0
+	beaconLight.Enabled = false
+	beaconLight.Parent = beacon
+
+	local soundEmitter = createPart({
+		Name = "SoundEmitter",
+		Size = Vector3.new(1, 1, 1),
+		Position = pivotPos,
+		Transparency = 1,
+		CanCollide = false,
+		Parent = model,
+	})
+
+	local sirenSound = Instance.new("Sound")
+	sirenSound.Name = "SirenAudio"
+	sirenSound.SoundId = tower.soundId or country.soundId
+	sirenSound.Looped = true
+	sirenSound.Volume = 0.85
+	sirenSound.PlaybackSpeed = tower.basePitch or country.modulation.basePitch
+	sirenSound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sirenSound.RollOffMinDistance = 28
+	sirenSound.RollOffMaxDistance = 320
+	sirenSound.Parent = soundEmitter
+
+	local sparkAttachment = Instance.new("Attachment")
+	sparkAttachment.Name = "SparkAttachment"
+	sparkAttachment.Parent = pole
+
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "Sparks"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 200, 70), Color3.fromRGB(255, 90, 20))
+	sparks.Size = NumberSequence.new(0.6, 0.1)
+	sparks.Lifetime = NumberRange.new(0.25, 0.55)
+	sparks.Rate = 45
+	sparks.Speed = NumberRange.new(12, 26)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Enabled = false
+	sparks.Parent = sparkAttachment
+
+	-- Status & Health Billboard
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "StatusBillboard"
+	billboard.Adornee = headPivot
+	billboard.Size = UDim2.fromOffset(210, 60)
+	billboard.StudsOffset = Vector3.new(0, 7.2, 0)
+	billboard.MaxDistance = 170
+	billboard.Parent = headPivot
+
+	local container = Instance.new("Frame")
+	container.Name = "Container"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+	container.BackgroundTransparency = 0.25
+	container.BorderSizePixel = 0
+	container.Parent = billboard
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = container
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Name = "TitleLabel"
+	titleLabel.Size = UDim2.new(1, -8, 0.45, 0)
+	titleLabel.Position = UDim2.fromOffset(4, 2)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.TextColor3 = Color3.fromRGB(240, 244, 250)
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextScaled = true
+	titleLabel.Text = country.code .. " #" .. tostring(index) .. " - " .. tower.modelName
+	titleLabel.Parent = container
+
+	local statusLabel = Instance.new("TextLabel")
+	statusLabel.Name = "StatusLabel"
+	statusLabel.Size = UDim2.new(1, -8, 0.3, 0)
+	statusLabel.Position = UDim2.new(0, 4, 0.45, 0)
+	statusLabel.BackgroundTransparency = 1
+	statusLabel.TextColor3 = Color3.fromRGB(165, 175, 190)
+	statusLabel.Font = Enum.Font.GothamSemibold
+	statusLabel.TextScaled = true
+	statusLabel.Text = "STANDBY"
+	statusLabel.Parent = container
+
+	local hpBg = Instance.new("Frame")
+	hpBg.Name = "HealthBarBg"
+	hpBg.Size = UDim2.new(1, -12, 0, 7)
+	hpBg.Position = UDim2.new(0, 6, 1, -11)
+	hpBg.BackgroundColor3 = Color3.fromRGB(45, 50, 60)
+	hpBg.BorderSizePixel = 0
+	hpBg.Parent = container
+
+	local hpFill = Instance.new("Frame")
+	hpFill.Name = "HealthBarFill"
+	hpFill.Size = UDim2.fromScale(1, 1)
+	hpFill.BackgroundColor3 = Color3.fromRGB(64, 200, 120)
+	hpFill.BorderSizePixel = 0
+	hpFill.Parent = hpBg
+
+	model.PrimaryPart = basePad
+	model.Parent = sirensFolder
+end
+
+local function addDestructibleProp(
+	name: string,
+	size: Vector3,
+	pos: Vector3,
+	color: Color3,
+	material: Enum.Material,
+	parentFolder: Folder,
+	shape: Enum.PartType?
+)
+	local p = createPart({
+		Name = name,
+		Size = size,
+		Position = pos,
+		Color = color,
+		Material = material,
+		Shape = shape,
+		Parent = parentFolder,
+	})
+	p:SetAttribute("Destructible", true)
+	p:SetAttribute("Points", SirenConfig.PROP_POINTS)
+	p:SetAttribute("Captured", false)
+end
+
+local function buildCountryProps(countryId: string, center: Vector3, destFolder: Folder)
+	if countryId == "USA" then
+		-- Red Barn
+		addDestructibleProp("USA_BarnBody", Vector3.new(14, 10, 18), center + Vector3.new(-32, 5, 22), Color3.fromRGB(168, 42, 42), Enum.Material.WoodPlanks, destFolder)
+		addDestructibleProp("USA_BarnRoof", Vector3.new(15, 3, 19), center + Vector3.new(-32, 11.5, 22), Color3.fromRGB(68, 54, 46), Enum.Material.Slate, destFolder)
+		-- Midwest House
+		addDestructibleProp("USA_HouseWall", Vector3.new(10, 7, 10), center + Vector3.new(30, 3.5, -24), Color3.fromRGB(224, 214, 194), Enum.Material.Wood, destFolder)
+		addDestructibleProp("USA_HouseRoof", Vector3.new(11, 2.6, 11), center + Vector3.new(30, 8.3, -24), Color3.fromRGB(92, 68, 54), Enum.Material.Slate, destFolder)
+		-- Water tower tank
+		addDestructibleProp("USA_WaterTank", Vector3.new(8, 9, 8), center + Vector3.new(0, 12, 32), Color3.fromRGB(190, 200, 210), Enum.Material.Metal, destFolder, Enum.PartType.Cylinder)
+		addDestructibleProp("USA_WaterLeg", Vector3.new(4, 8, 4), center + Vector3.new(0, 4, 32), Color3.fromRGB(108, 114, 122), Enum.Material.Metal, destFolder)
+	elseif countryId == "UK" then
+		-- Brick Cottages & Red Phone Booth
+		addDestructibleProp("UK_Cottage1", Vector3.new(12, 8, 10), center + Vector3.new(-30, 4, -22), Color3.fromRGB(154, 84, 68), Enum.Material.Brick, destFolder)
+		addDestructibleProp("UK_Cottage1Roof", Vector3.new(13, 2.5, 11), center + Vector3.new(-30, 9.2, -22), Color3.fromRGB(58, 62, 68), Enum.Material.Slate, destFolder)
+		addDestructibleProp("UK_ClockTower", Vector3.new(6, 20, 6), center + Vector3.new(28, 10, 22), Color3.fromRGB(186, 168, 134), Enum.Material.Limestone, destFolder)
+		addDestructibleProp("UK_ClockFace", Vector3.new(6.4, 3.4, 6.4), center + Vector3.new(28, 17, 22), Color3.fromRGB(245, 240, 222), Enum.Material.Neon, destFolder)
+		addDestructibleProp("UK_PhoneBooth", Vector3.new(3.2, 7.5, 3.2), center + Vector3.new(4, 3.75, 24), Color3.fromRGB(205, 28, 36), Enum.Material.SmoothPlastic, destFolder)
+	elseif countryId == "JPN" then
+		-- Torii Gate & Pagoda + Sakura Trees
+		addDestructibleProp("JPN_ToriiLeft", Vector3.new(2, 12, 2), center + Vector3.new(-6, 6, 24), Color3.fromRGB(204, 38, 38), Enum.Material.Wood, destFolder)
+		addDestructibleProp("JPN_ToriiRight", Vector3.new(2, 12, 2), center + Vector3.new(6, 6, 24), Color3.fromRGB(204, 38, 38), Enum.Material.Wood, destFolder)
+		addDestructibleProp("JPN_ToriiBeam", Vector3.new(17, 2.2, 2.6), center + Vector3.new(0, 12.5, 24), Color3.fromRGB(204, 38, 38), Enum.Material.Wood, destFolder)
+		addDestructibleProp("JPN_Pagoda", Vector3.new(11, 10, 11), center + Vector3.new(-30, 5, 20), Color3.fromRGB(224, 218, 208), Enum.Material.Wood, destFolder)
+		addDestructibleProp("JPN_PagodaRoof", Vector3.new(14, 2.5, 14), center + Vector3.new(-30, 11.2, 20), Color3.fromRGB(52, 60, 74), Enum.Material.Slate, destFolder)
+		addDestructibleProp("JPN_SakuraTrunk", Vector3.new(2.2, 7, 2.2), center + Vector3.new(28, 3.5, -20), Color3.fromRGB(96, 66, 48), Enum.Material.Wood, destFolder)
+		addDestructibleProp("JPN_SakuraCanopy", Vector3.new(9, 7, 9), center + Vector3.new(28, 9, -20), Color3.fromRGB(246, 174, 200), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+	elseif countryId == "DEU" then
+		-- Half-Timbered Houses & Pines
+		addDestructibleProp("DEU_House1", Vector3.new(12, 9, 11), center + Vector3.new(-28, 4.5, -24), Color3.fromRGB(232, 224, 204), Enum.Material.Plaster, destFolder)
+		addDestructibleProp("DEU_House1Roof", Vector3.new(13, 3.2, 12), center + Vector3.new(-28, 10.5, -24), Color3.fromRGB(168, 66, 46), Enum.Material.Slate, destFolder)
+		addDestructibleProp("DEU_House2", Vector3.new(10, 8, 10), center + Vector3.new(30, 4, 24), Color3.fromRGB(220, 210, 190), Enum.Material.Plaster, destFolder)
+		addDestructibleProp("DEU_Pine1", Vector3.new(6, 13, 6), center + Vector3.new(0, 6.5, 28), Color3.fromRGB(46, 92, 54), Enum.Material.Grass, destFolder)
+		addDestructibleProp("DEU_Pine2", Vector3.new(5, 11, 5), center + Vector3.new(-10, 5.5, 32), Color3.fromRGB(40, 82, 48), Enum.Material.Grass, destFolder)
+	elseif countryId == "FRA" then
+		-- Café & Miniature Iron Lattice Tower
+		addDestructibleProp("FRA_Cafe", Vector3.new(14, 8, 10), center + Vector3.new(-30, 4, 22), Color3.fromRGB(234, 222, 198), Enum.Material.Limestone, destFolder)
+		addDestructibleProp("FRA_CafeAwning", Vector3.new(14, 1.2, 4), center + Vector3.new(-30, 5.5, 29), Color3.fromRGB(194, 48, 54), Enum.Material.Fabric, destFolder)
+		addDestructibleProp("FRA_TowerBase", Vector3.new(8, 10, 8), center + Vector3.new(28, 5, -22), Color3.fromRGB(92, 86, 80), Enum.Material.Metal, destFolder)
+		addDestructibleProp("FRA_TowerSpire", Vector3.new(3.5, 14, 3.5), center + Vector3.new(28, 16, -22), Color3.fromRGB(108, 102, 96), Enum.Material.Metal, destFolder)
+		addDestructibleProp("FRA_Cypress", Vector3.new(4, 14, 4), center + Vector3.new(4, 7, 28), Color3.fromRGB(54, 100, 64), Enum.Material.Grass, destFolder)
+	else
+		-- ISR Sandstone Terraced Buildings & Palms
+		addDestructibleProp("ISR_Building1", Vector3.new(14, 9, 12), center + Vector3.new(-28, 4.5, -22), Color3.fromRGB(224, 204, 166), Enum.Material.Sandstone, destFolder)
+		addDestructibleProp("ISR_Building2", Vector3.new(11, 12, 10), center + Vector3.new(28, 6, 22), Color3.fromRGB(216, 194, 152), Enum.Material.Sandstone, destFolder)
+		addDestructibleProp("ISR_PalmTrunk", Vector3.new(2, 11, 2), center + Vector3.new(2, 5.5, 28), Color3.fromRGB(122, 92, 62), Enum.Material.Wood, destFolder)
+		addDestructibleProp("ISR_PalmCrown", Vector3.new(9, 4, 9), center + Vector3.new(2, 12, 28), Color3.fromRGB(78, 134, 62), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+	end
+end
+
+local function buildDynamicEntities()
+	local existingSirens = Workspace:FindFirstChild("Sirens")
+	if existingSirens then
+		existingSirens:Destroy()
+	end
+	local existingDest = Workspace:FindFirstChild("Destructibles")
+	if existingDest then
+		existingDest:Destroy()
+	end
+
+	local sirensFolder = Instance.new("Folder")
+	sirensFolder.Name = "Sirens"
+	sirensFolder.Parent = Workspace
+
+	local destFolder = Instance.new("Folder")
+	destFolder.Name = "Destructibles"
+	destFolder.Parent = Workspace
+
+	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local country = SirenConfig.COUNTRIES[countryId]
+		for idx, tower in ipairs(country.towers) do
+			buildSingleSiren(country, tower, idx, country.zoneCenter + tower.offset, sirensFolder)
+		end
+		buildCountryProps(countryId, country.zoneCenter, destFolder)
+	end
+end
+
+buildStaticTerrain()
+buildDynamicEntities()
+
+-- Ensure Tornadoes folder exists
+if not Workspace:FindFirstChild("Tornadoes") then
+	local tFolder = Instance.new("Folder")
+	tFolder.Name = "Tornadoes"
+	tFolder.Parent = Workspace
+end
+
+workspace:SetAttribute("WorldReady", true)
+
+-- World Rebuild handler with 3-second cooldown
+local rebuildRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.WorldRebuild) :: RemoteEvent
+local alertRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.AlertBroadcast) :: RemoteEvent
+local lastRebuildClock = 0
+
+rebuildRemote.OnServerEvent:Connect(function(player: Player)
+	local now = os.clock()
+	if now - lastRebuildClock < 3 then
+		return
+	end
+	lastRebuildClock = now
+	buildDynamicEntities()
+	onWorldRebuilt:Fire(player)
+	alertRemote:FireAllClients({
+		title = "WORLD REBUILT",
+		message = player.DisplayName .. " restored all 12 country sirens and landmarks.",
+		color = Color3.fromRGB(64, 196, 128),
+	})
+end)
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="Script" referent="RBX000010">
+			<Properties>
+				<string name="Name">SirenManager</string>
+				<bool name="Disabled">false</bool>
+				<ProtectedString name="Source"><![CDATA[--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local SirenConfig = require(ReplicatedStorage:WaitForChild("SirenConfig"))
+
+local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
+local sirenCommandRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.SirenCommand) :: RemoteEvent
+local sirenStateSyncRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.SirenStateSync) :: RemoteEvent
+local alertBroadcastRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.AlertBroadcast) :: RemoteEvent
+local teleportRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.TeleportCountry) :: RemoteEvent
+
+local serverEvents = ServerStorage:WaitForChild("ServerEvents")
+local onWorldRebuilt = serverEvents:WaitForChild("OnWorldRebuilt") :: BindableEvent
+local sirenDamageRequest = serverEvents:WaitForChild("SirenDamageRequest") :: BindableEvent
+
+while not workspace:GetAttribute("WorldReady") do
+	task.wait(0.05)
+end
+
+type SirenState = {
+	sirenId: string,
+	countryId: string,
+	index: number,
+	active: boolean,
+	destroyed: boolean,
+	mode: string,
+	health: number,
+	maxHealth: number,
+}
+
+local sirenStates: { [string]: SirenState } = {}
+local victoryAnnounced = false
+
+local function getSirensFolder(): Folder?
+	local folder = Workspace:FindFirstChild("Sirens")
+	if folder and folder:IsA("Folder") then
+		return folder
+	end
+	return nil
+end
+
+local function updateSirenModelVisuals(model: Model, state: SirenState)
+	model:SetAttribute("Active", state.active)
+	model:SetAttribute("Destroyed", state.destroyed)
+	model:SetAttribute("Mode", state.mode)
+	model:SetAttribute("Health", state.health)
+
+	local controlBox = model:FindFirstChild("ControlBox")
+	if controlBox then
+		local prompt = controlBox:FindFirstChild("SirenTogglePrompt")
+		if prompt and prompt:IsA("ProximityPrompt") then
+			prompt.Enabled = not state.destroyed
+			prompt.ActionText = if state.active then "Silence Siren" else "Activate Siren"
+		end
+	end
+
+	local pole = model:FindFirstChild("Pole")
+	if pole then
+		local att = pole:FindFirstChild("SparkAttachment")
+		if att then
+			local sparks = att:FindFirstChild("Sparks")
+			if sparks and sparks:IsA("ParticleEmitter") then
+				sparks.Enabled = (not state.destroyed) and (state.health < state.maxHealth * 0.75)
+			end
+		end
+	end
+
+	local beacon = model:FindFirstChild("Beacon")
+	if beacon and beacon:IsA("BasePart") then
+		local country = SirenConfig.COUNTRIES[state.countryId]
+		local light = beacon:FindFirstChild("BeaconLight")
+		if state.destroyed then
+			beacon.Color = Color3.fromRGB(40, 42, 46)
+			if light and light:IsA("PointLight") then
+				light.Enabled = false
+			end
+		elseif state.active then
+			beacon.Color = country.accentColor
+			if light and light:IsA("PointLight") then
+				light.Enabled = true
+				light.Brightness = 3
+			end
+		else
+			beacon.Color = Color3.fromRGB(65, 65, 72)
+			if light and light:IsA("PointLight") then
+				light.Enabled = false
+			end
+		end
+	end
+
+	local headPivot = model:FindFirstChild("HeadPivot")
+	if headPivot then
+		local bb = headPivot:FindFirstChild("StatusBillboard")
+		if bb and bb:IsA("BillboardGui") then
+			if state.destroyed then
+				bb.Enabled = false
+			else
+				bb.Enabled = true
+				local container = bb:FindFirstChild("Container")
+				if container then
+					local statusLabel = container:FindFirstChild("StatusLabel")
+					if statusLabel and statusLabel:IsA("TextLabel") then
+						if state.active then
+							statusLabel.Text = "SOUNDING: " .. string.upper(state.mode)
+							statusLabel.TextColor3 = Color3.fromRGB(255, 195, 68)
+						else
+							statusLabel.Text = "STANDBY (" .. state.mode .. ")"
+							statusLabel.TextColor3 = Color3.fromRGB(165, 175, 190)
+						end
+					end
+					local hpBg = container:FindFirstChild("HealthBarBg")
+					if hpBg then
+						local hpFill = hpBg:FindFirstChild("HealthBarFill")
+						if hpFill and hpFill:IsA("Frame") then
+							local ratio = math.clamp(state.health / state.maxHealth, 0, 1)
+							hpFill.Size = UDim2.fromScale(ratio, 1)
+							if ratio > 0.6 then
+								hpFill.BackgroundColor3 = Color3.fromRGB(64, 200, 120)
+							elseif ratio > 0.3 then
+								hpFill.BackgroundColor3 = Color3.fromRGB(240, 180, 50)
+							else
+								hpFill.BackgroundColor3 = Color3.fromRGB(235, 70, 64)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function broadcastAllStates(targetPlayer: Player?)
+	if targetPlayer then
+		sirenStateSyncRemote:FireClient(targetPlayer, sirenStates)
+	else
+		sirenStateSyncRemote:FireAllClients(sirenStates)
+	end
+end
+
+local function bindAllSirens()
+	table.clear(sirenStates)
+	victoryAnnounced = false
+
+	local folder = getSirensFolder()
+	if not folder then
+		return
+	end
+
+	for _, child in ipairs(folder:GetChildren()) do
+		if child:IsA("Model") then
+			local sirenId = child:GetAttribute("SirenId")
+			local countryId = child:GetAttribute("CountryId")
+			local idx = child:GetAttribute("Index")
+			local mode = child:GetAttribute("Mode")
+			if typeof(sirenId) == "string" and typeof(countryId) == "string" and typeof(idx) == "number" then
+				local state: SirenState = {
+					sirenId = sirenId,
+					countryId = countryId,
+					index = idx,
+					active = false,
+					destroyed = false,
+					mode = if typeof(mode) == "string" then mode else SirenConfig.COUNTRIES[countryId].defaultMode,
+					health = SirenConfig.SIREN_MAX_HEALTH,
+					maxHealth = SirenConfig.SIREN_MAX_HEALTH,
+				}
+				sirenStates[sirenId] = state
+				updateSirenModelVisuals(child, state)
+
+				local controlBox = child:FindFirstChild("ControlBox")
+				if controlBox then
+					local prompt = controlBox:FindFirstChild("SirenTogglePrompt")
+					if prompt and prompt:IsA("ProximityPrompt") then
+						prompt.Triggered:Connect(function(player: Player)
+							local st = sirenStates[sirenId]
+							if not st or st.destroyed then
+								return
+							end
+							st.active = not st.active
+							updateSirenModelVisuals(child, st)
+							broadcastAllStates(nil)
+							local country = SirenConfig.COUNTRIES[st.countryId]
+							alertBroadcastRemote:FireAllClients({
+								title = string.upper(country.code) .. " SIREN #" .. tostring(st.index),
+								message = player.DisplayName
+									.. (if st.active then " activated " else " silenced ")
+									.. country.name
+									.. " (" .. st.mode .. ")",
+								color = country.accentColor,
+							})
+						end)
+					end
+				end
+			end
+		end
+	end
+
+	broadcastAllStates(nil)
+end
+
+-- Bind Central Dispatch Desk prompt
+local staticWorld = Workspace:FindFirstChild("StaticWorld")
+if staticWorld then
+	local desk = staticWorld:FindFirstChild("DispatchDesk")
+	if desk then
+		local openPrompt = desk:FindFirstChild("OpenDispatchPrompt")
+		if openPrompt and openPrompt:IsA("ProximityPrompt") then
+			openPrompt.Triggered:Connect(function(player: Player)
+				alertBroadcastRemote:FireClient(player, {
+					openDispatch = true,
+				})
+			end)
+		end
+	end
+end
+
+bindAllSirens()
+
+onWorldRebuilt.Event:Connect(function()
+	bindAllSirens()
+end)
+
+Players.PlayerAdded:Connect(function(player: Player)
+	task.defer(function()
+		broadcastAllStates(player)
+	end)
+end)
+
+sirenCommandRemote.OnServerEvent:Connect(function(player: Player, action: any, payload: any)
+	if typeof(action) ~= "string" then
+		return
+	end
+	local folder = getSirensFolder()
+	if not folder then
+		return
+	end
+
+	if action == "toggle_country" and typeof(payload) == "string" then
+		local country = SirenConfig.COUNTRIES[payload]
+		if not country then
+			return
+		end
+		local anyIntact = false
+		local anyActive = false
+		for _, st in pairs(sirenStates) do
+			if st.countryId == payload and not st.destroyed then
+				anyIntact = true
+				if st.active then
+					anyActive = true
+				end
+			end
+		end
+		if not anyIntact then
+			return
+		end
+		local targetActive = not anyActive
+		for sirenId, st in pairs(sirenStates) do
+			if st.countryId == payload and not st.destroyed then
+				st.active = targetActive
+				local model = folder:FindFirstChild(sirenId)
+				if model and model:IsA("Model") then
+					updateSirenModelVisuals(model, st)
+				end
+			end
+		end
+		broadcastAllStates(nil)
+		alertBroadcastRemote:FireAllClients({
+			title = string.upper(country.name) .. (if targetActive then " ALERT" else " STAND DOWN"),
+			message = player.DisplayName
+				.. (if targetActive then " activated " else " silenced ")
+				.. country.name
+				.. " sirens (" .. country.sirenModel .. ")",
+			color = country.accentColor,
+		})
+	elseif action == "set_mode" and typeof(payload) == "table" then
+		local countryId = payload.countryId
+		local requestedMode = payload.mode
+		if typeof(countryId) ~= "string" then
+			return
+		end
+		local country = SirenConfig.COUNTRIES[countryId]
+		if not country then
+			return
+		end
+		local nextMode = country.defaultMode
+		if typeof(requestedMode) == "string" and table.find(country.modes, requestedMode) then
+			nextMode = requestedMode
+		else
+			-- Cycle to next mode
+			local currentMode = country.defaultMode
+			for _, st in pairs(sirenStates) do
+				if st.countryId == countryId then
+					currentMode = st.mode
+					break
+				end
+			end
+			local idx = table.find(country.modes, currentMode) or 1
+			local nextIdx = (idx % #country.modes) + 1
+			nextMode = country.modes[nextIdx]
+		end
+		for sirenId, st in pairs(sirenStates) do
+			if st.countryId == countryId then
+				st.mode = nextMode
+				local model = folder:FindFirstChild(sirenId)
+				if model and model:IsA("Model") then
+					updateSirenModelVisuals(model, st)
+				end
+			end
+		end
+		broadcastAllStates(nil)
+	elseif action == "toggle_siren" and typeof(payload) == "string" then
+		local st = sirenStates[payload]
+		if not st or st.destroyed then
+			return
+		end
+		st.active = not st.active
+		local model = folder:FindFirstChild(payload)
+		if model and model:IsA("Model") then
+			updateSirenModelVisuals(model, st)
+		end
+		broadcastAllStates(nil)
+	elseif action == "activate_all" then
+		local count = 0
+		for sirenId, st in pairs(sirenStates) do
+			if not st.destroyed then
+				st.active = true
+				count += 1
+				local model = folder:FindFirstChild(sirenId)
+				if model and model:IsA("Model") then
+					updateSirenModelVisuals(model, st)
+				end
+			end
+		end
+		if count > 0 then
+			broadcastAllStates(nil)
+			alertBroadcastRemote:FireAllClients({
+				title = "GLOBAL EMERGENCY",
+				message = player.DisplayName .. " activated all " .. tostring(count) .. " intact world sirens!",
+				color = Color3.fromRGB(240, 82, 72),
+			})
+		end
+	elseif action == "silence_all" then
+		for sirenId, st in pairs(sirenStates) do
+			st.active = false
+			local model = folder:FindFirstChild(sirenId)
+			if model and model:IsA("Model") then
+				updateSirenModelVisuals(model, st)
+			end
+		end
+		broadcastAllStates(nil)
+		alertBroadcastRemote:FireAllClients({
+			title = "ALL CLEAR",
+			message = player.DisplayName .. " silenced all sirens.",
+			color = Color3.fromRGB(80, 196, 130),
+		})
+	end
+end)
+
+teleportRemote.OnServerEvent:Connect(function(player: Player, countryId: any)
+	if typeof(countryId) ~= "string" then
+		return
+	end
+	local targetPos = Vector3.new(0, 6, 16)
+	if countryId ~= "PLAZA" then
+		local country = SirenConfig.COUNTRIES[countryId]
+		if not country then
+			return
+		end
+		targetPos = country.zoneCenter + Vector3.new(0, 6, 0)
+	end
+	local char = player.Character
+	if not char then
+		return
+	end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if hrp and hrp:IsA("BasePart") then
+		hrp.CFrame = CFrame.new(targetPos)
+	end
+end)
+
+sirenDamageRequest.Event:Connect(function(sirenId: string, damage: number, attackerPlayer: Player?)
+	local st = sirenStates[sirenId]
+	if not st or st.destroyed then
+		return
+	end
+	local folder = getSirensFolder()
+	if not folder then
+		return
+	end
+	local model = folder:FindFirstChild(sirenId)
+	if not model or not model:IsA("Model") then
+		return
+	end
+
+	st.health = math.max(0, st.health - damage)
+	if st.health <= 0 then
+		st.destroyed = true
+		st.active = false
+		updateSirenModelVisuals(model, st)
+		broadcastAllStates(nil)
+
+		local country = SirenConfig.COUNTRIES[st.countryId]
+		local modelNameAttr = model:GetAttribute("ModelName")
+		local modelLabel = if typeof(modelNameAttr) == "string" then modelNameAttr else country.sirenModel
+		local byName = if attackerPlayer then attackerPlayer.DisplayName else "A tornado"
+		alertBroadcastRemote:FireAllClients({
+			title = "SIREN DESTROYED",
+			message = byName .. " tore down " .. country.name .. " #" .. tostring(st.index) .. " (" .. modelLabel .. ")!",
+			color = Color3.fromRGB(255, 118, 56),
+		})
+
+		-- Check if all sirens are destroyed
+		local intactCount = 0
+		for _, entry in pairs(sirenStates) do
+			if not entry.destroyed then
+				intactCount += 1
+			end
+		end
+		if intactCount == 0 and not victoryAnnounced then
+			victoryAnnounced = true
+			alertBroadcastRemote:FireAllClients({
+				title = "GLOBAL SILENCE ACHIEVED",
+				message = "All 12 world sirens have been obliterated! Click Rebuild World to play again.",
+				color = Color3.fromRGB(250, 204, 64),
+				victory = true,
+			})
+		end
+	else
+		updateSirenModelVisuals(model, st)
+	end
+end)
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="Script" referent="RBX000011">
+			<Properties>
+				<string name="Name">TornadoManager</string>
+				<bool name="Disabled">false</bool>
+				<ProtectedString name="Source"><![CDATA[--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local SirenConfig = require(ReplicatedStorage:WaitForChild("SirenConfig"))
+
+local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
+local toggleTornadoRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.ToggleTornado) :: RemoteEvent
+local tornadoSurgeRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.TornadoSurge) :: RemoteEvent
+local tornadoStateSyncRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.TornadoStateSync) :: RemoteEvent
+
+local serverEvents = ServerStorage:WaitForChild("ServerEvents")
+local sirenDamageRequest = serverEvents:WaitForChild("SirenDamageRequest") :: BindableEvent
+
+while not workspace:GetAttribute("WorldReady") do
+	task.wait(0.05)
+end
+
+type DebrisItem = {
+	part: BasePart,
+	angle: number,
+	radius: number,
+	height: number,
+	spinSpeed: number,
+	lifeRemaining: number,
+}
+
+type TornadoSession = {
+	player: Player,
+	active: boolean,
+	surging: boolean,
+	score: number,
+	sirensDestroyed: number,
+	efIndex: number,
+	rating: string,
+	model: Model?,
+	rings: { Part },
+	wallCloud: Part?,
+	lightningLight: PointLight?,
+	windSound: Sound?,
+	savedTransparency: { [Instance]: number },
+	capturedDebris: { DebrisItem },
+	spinPhase: number,
+}
+
+local sessions: { [Player]: TornadoSession } = {}
+
+local function getTornadoesFolder(): Folder
+	local existing = Workspace:FindFirstChild("Tornadoes")
+	if existing and existing:IsA("Folder") then
+		return existing
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Tornadoes"
+	folder.Parent = Workspace
+	return folder
+end
+
+local function updateLeaderstats(session: TornadoSession)
+	local ls = session.player:FindFirstChild("leaderstats")
+	if not ls then
+		return
+	end
+	local sirensVal = ls:FindFirstChild("Sirens")
+	if sirensVal and sirensVal:IsA("IntValue") then
+		sirensVal.Value = session.sirensDestroyed
+	end
+	local efVal = ls:FindFirstChild("EF")
+	if efVal and efVal:IsA("StringValue") then
+		efVal.Value = if session.active then session.rating else "OP"
+	end
+	local scoreVal = ls:FindFirstChild("Score")
+	if scoreVal and scoreVal:IsA("IntValue") then
+		scoreVal.Value = session.score
+	end
+end
+
+local function syncSessionToClient(session: TornadoSession)
+	tornadoStateSyncRemote:FireClient(session.player, {
+		active = session.active,
+		surging = session.surging,
+		score = session.score,
+		sirensDestroyed = session.sirensDestroyed,
+		efIndex = session.efIndex,
+		rating = session.rating,
+	})
+end
+
+local function setCharacterHidden(session: TornadoSession, hidden: boolean)
+	local char = session.player.Character
+	if not char then
+		return
+	end
+	if hidden then
+		table.clear(session.savedTransparency)
+		for _, desc in ipairs(char:GetDescendants()) do
+			if desc:IsA("BasePart") or desc:IsA("Decal") then
+				session.savedTransparency[desc] = desc.Transparency
+				desc.Transparency = 1
+			end
+		end
+	else
+		for inst, oldTrans in pairs(session.savedTransparency) do
+			if inst.Parent and (inst:IsA("BasePart") or inst:IsA("Decal")) then
+				inst.Transparency = oldTrans
+			end
+		end
+		table.clear(session.savedTransparency)
+	end
+end
+
+local function buildTornadoVisual(session: TornadoSession): Model
+	local model = Instance.new("Model")
+	model.Name = "Tornado_" .. tostring(session.player.UserId)
+	local rings: { Part } = {}
+
+	local ringCount = 9
+	for i = 1, ringCount do
+		local ring = Instance.new("Part")
+		ring.Name = "VortexRing_" .. tostring(i)
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanQuery = false
+		ring.CanTouch = false
+		ring.CastShadow = false
+		ring.Material = Enum.Material.SmoothPlastic
+		ring.Color = SirenConfig.EF_TIERS[session.efIndex].color
+		ring.Transparency = 0.22 + (i / ringCount) * 0.25
+		ring.Parent = model
+		table.insert(rings, ring)
+	end
+
+	local wallCloud = Instance.new("Part")
+	wallCloud.Name = "WallCloud"
+	wallCloud.Shape = Enum.PartType.Cylinder
+	wallCloud.Anchored = true
+	wallCloud.CanCollide = false
+	wallCloud.CanQuery = false
+	wallCloud.CanTouch = false
+	wallCloud.CastShadow = false
+	wallCloud.Material = Enum.Material.SmoothPlastic
+	wallCloud.Color = Color3.fromRGB(44, 50, 62)
+	wallCloud.Transparency = 0.28
+	wallCloud.Parent = model
+
+	local baseEmitterPart = Instance.new("Part")
+	baseEmitterPart.Name = "DustCore"
+	baseEmitterPart.Size = Vector3.new(2, 2, 2)
+	baseEmitterPart.Anchored = true
+	baseEmitterPart.CanCollide = false
+	baseEmitterPart.CanQuery = false
+	baseEmitterPart.CanTouch = false
+	baseEmitterPart.Transparency = 1
+	baseEmitterPart.Parent = model
+
+	local dust = Instance.new("ParticleEmitter")
+	dust.Name = "GroundDust"
+	dust.Color = ColorSequence.new(Color3.fromRGB(130, 122, 110), Color3.fromRGB(85, 88, 96))
+	dust.Size = NumberSequence.new(4, 10)
+	dust.Transparency = NumberSequence.new(0.25, 1)
+	dust.Lifetime = NumberRange.new(0.6, 1.3)
+	dust.Rate = 55
+	dust.Speed = NumberRange.new(12, 28)
+	dust.SpreadAngle = Vector2.new(85, 85)
+	dust.Parent = baseEmitterPart
+
+	local lightning = Instance.new("PointLight")
+	lightning.Name = "StormLightning"
+	lightning.Color = Color3.fromRGB(205, 225, 255)
+	lightning.Range = 95
+	lightning.Brightness = 0
+	lightning.Enabled = false
+	lightning.Parent = wallCloud
+
+	local wind = Instance.new("Sound")
+	wind.Name = "TornadoRoar"
+	wind.SoundId = "rbxassetid://9114221580"
+	wind.Looped = true
+	wind.Volume = 0.45
+	wind.PlaybackSpeed = 0.42
+	wind.RollOffMode = Enum.RollOffMode.InverseTapered
+	wind.RollOffMinDistance = 30
+	wind.RollOffMaxDistance = 260
+	wind.Parent = baseEmitterPart
+	wind:Play()
+
+	session.model = model
+	session.rings = rings
+	session.wallCloud = wallCloud
+	session.lightningLight = lightning
+	session.windSound = wind
+	model.Parent = getTornadoesFolder()
+	return model
+end
+
+local function deactivateTornado(session: TornadoSession)
+	session.active = false
+	session.surging = false
+	if session.model then
+		session.model:Destroy()
+		session.model = nil
+	end
+	table.clear(session.rings)
+	session.wallCloud = nil
+	session.lightningLight = nil
+	session.windSound = nil
+	table.clear(session.capturedDebris)
+	setCharacterHidden(session, false)
+
+	local char = session.player.Character
+	if char then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.WalkSpeed = 16
+		end
+	end
+	updateLeaderstats(session)
+	syncSessionToClient(session)
+end
+
+local function activateTornado(session: TornadoSession)
+	local char = session.player.Character
+	if not char then
+		return
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hum or not hrp or hum.Health <= 0 then
+		return
+	end
+
+	session.active = true
+	local tierIdx, tier = SirenConfig.getTierForScore(session.score)
+	session.efIndex = tierIdx
+	session.rating = tier.rating
+
+	setCharacterHidden(session, true)
+	buildTornadoVisual(session)
+	hum.WalkSpeed = tier.walkSpeed
+	updateLeaderstats(session)
+	syncSessionToClient(session)
+end
+
+local function setupCharacterHooks(session: TornadoSession, char: Model)
+	local hum = char:WaitForChild("Humanoid", 5) :: Humanoid?
+	if hum then
+		hum.Died:Connect(function()
+			if session.active then
+				deactivateTornado(session)
+			end
+		end)
+	end
+end
+
+Players.PlayerAdded:Connect(function(player: Player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	ls.Parent = player
+
+	local sirensVal = Instance.new("IntValue")
+	sirensVal.Name = "Sirens"
+	sirensVal.Value = 0
+	sirensVal.Parent = ls
+
+	local efVal = Instance.new("StringValue")
+	efVal.Name = "EF"
+	efVal.Value = "OP"
+	efVal.Parent = ls
+
+	local scoreVal = Instance.new("IntValue")
+	scoreVal.Name = "Score"
+	scoreVal.Value = 0
+	scoreVal.Parent = ls
+
+	local session: TornadoSession = {
+		player = player,
+		active = false,
+		surging = false,
+		score = 0,
+		sirensDestroyed = 0,
+		efIndex = 1,
+		rating = "EF1",
+		model = nil,
+		rings = {},
+		wallCloud = nil,
+		lightningLight = nil,
+		windSound = nil,
+		savedTransparency = {},
+		capturedDebris = {},
+		spinPhase = 0,
+	}
+	sessions[player] = session
+
+	if player.Character then
+		setupCharacterHooks(session, player.Character)
+	end
+	player.CharacterAdded:Connect(function(char)
+		if session.active then
+			deactivateTornado(session)
+		end
+		setupCharacterHooks(session, char)
+	end)
+	player.CharacterRemoving:Connect(function()
+		if session.active then
+			deactivateTornado(session)
+		end
+	end)
+
+	task.defer(function()
+		syncSessionToClient(session)
+	end)
+end)
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	local session = sessions[player]
+	if session then
+		deactivateTornado(session)
+		sessions[player] = nil
+	end
+end)
+
+toggleTornadoRemote.OnServerEvent:Connect(function(player: Player)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	if session.active then
+		deactivateTornado(session)
+	else
+		activateTornado(session)
+	end
+end)
+
+tornadoSurgeRemote.OnServerEvent:Connect(function(player: Player, isSurging: any)
+	local session = sessions[player]
+	if not session or not session.active then
+		return
+	end
+	session.surging = (isSurging == true)
+	syncSessionToClient(session)
+end)
+
+local function addDebrisPart(session: TornadoSession, part: BasePart, funnelRadius: number)
+	part.Anchored = false
+	part.CanCollide = false
+	table.insert(session.capturedDebris, {
+		part = part,
+		angle = math.random() * math.pi * 2,
+		radius = math.max(5, funnelRadius * (0.65 + math.random() * 0.55)),
+		height = 3 + math.random() * 10,
+		spinSpeed = 4.5 + math.random() * 4.0,
+		lifeRemaining = 3.2 + math.random() * 1.4,
+	})
+end
+
+local function awardScore(session: TornadoSession, amount: number, sirenKill: boolean)
+	session.score += amount
+	if sirenKill then
+		session.sirensDestroyed += 1
+	end
+	local newIdx, newTier = SirenConfig.getTierForScore(session.score)
+	local leveledUp = newIdx ~= session.efIndex
+	session.efIndex = newIdx
+	session.rating = newTier.rating
+	updateLeaderstats(session)
+	if leveledUp or sirenKill then
+		syncSessionToClient(session)
+	end
+end
+
+RunService.Heartbeat:Connect(function(dt: number)
+	local sirensFolder = Workspace:FindFirstChild("Sirens")
+	local destFolder = Workspace:FindFirstChild("Destructibles")
+
+	for _, session in pairs(sessions) do
+		if not session.active or not session.model then
+			continue
+		end
+		local char = session.player.Character
+		if not char then
+			continue
+		end
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if not hrp or not hrp:IsA("BasePart") or not hum or hum.Health <= 0 then
+			continue
+		end
+
+		local tier = SirenConfig.EF_TIERS[session.efIndex]
+		local surgeMult = if session.surging then 1.4 else 1.0
+		hum.WalkSpeed = tier.walkSpeed * (if session.surging then 1.32 else 1.0)
+
+		session.spinPhase += dt * (4.5 * surgeMult)
+		local basePos = Vector3.new(hrp.Position.X, 0, hrp.Position.Z)
+		local vel = hrp.AssemblyLinearVelocity
+		local leanX = math.clamp(-vel.X * 0.14, -12, 12)
+		local leanZ = math.clamp(-vel.Z * 0.14, -12, 12)
+
+		local ringCount = #session.rings
+		local stepH = tier.funnelHeight / math.max(1, ringCount)
+		for i, ring in ipairs(session.rings) do
+			local frac = (i - 1) / math.max(1, ringCount - 1)
+			local width = tier.funnelRadius * (0.55 + frac * 1.95) * (if session.surging then 1.12 else 1.0)
+			local wobbleX = math.sin(session.spinPhase * 1.4 + i * 0.7) * (1.2 + frac * 3.0)
+			local wobbleZ = math.cos(session.spinPhase * 1.2 + i * 0.8) * (1.2 + frac * 3.0)
+			local y = stepH * (i - 0.5)
+			local pos = basePos + Vector3.new(leanX * frac + wobbleX, y, leanZ * frac + wobbleZ)
+
+			ring.Size = Vector3.new(stepH * 1.15, width, width)
+			ring.Color = tier.color
+			ring.CFrame = CFrame.new(pos)
+				* CFrame.Angles(0, session.spinPhase * (1.6 - frac * 0.6), math.rad(90))
+		end
+
+		if session.wallCloud then
+			local cloudW = tier.funnelRadius * 4.4
+			session.wallCloud.Size = Vector3.new(12, cloudW, cloudW)
+			session.wallCloud.CFrame = CFrame.new(basePos + Vector3.new(leanX, tier.funnelHeight + 4, leanZ))
+				* CFrame.Angles(0, session.spinPhase * 0.35, math.rad(90))
+		end
+
+		local dustCore = session.model:FindFirstChild("DustCore")
+		if dustCore and dustCore:IsA("BasePart") then
+			dustCore.Position = basePos + Vector3.new(0, 2, 0)
+		end
+
+		if session.windSound then
+			session.windSound.Volume = math.clamp(0.35 + session.efIndex * 0.12 + (if session.surging then 0.2 else 0), 0.35, 1.0)
+			session.windSound.PlaybackSpeed = 0.38 + session.efIndex * 0.05 + (if session.surging then 0.12 else 0)
+		end
+
+		if session.lightningLight then
+			if tier.lightningChance > 0 and math.random() < tier.lightningChance * dt * 5 then
+				session.lightningLight.Enabled = true
+				session.lightningLight.Brightness = 6
+			else
+				session.lightningLight.Brightness = math.max(0, session.lightningLight.Brightness - dt * 28)
+				if session.lightningLight.Brightness <= 0.1 then
+					session.lightningLight.Enabled = false
+				end
+			end
+		end
+
+		-- Damage nearby sirens & launch detached siren parts when destroyed
+		if sirensFolder then
+			local dmgRadius = tier.damageRadius * (if session.surging then 1.2 else 1.0)
+			local dmgAmount = tier.damagePerSecond * surgeMult * dt
+
+			for _, sirenModel in ipairs(sirensFolder:GetChildren()) do
+				if not sirenModel:IsA("Model") then
+					continue
+				end
+				local basePad = sirenModel:FindFirstChild("BasePad")
+				if not basePad or not basePad:IsA("BasePart") then
+					continue
+				end
+				local flatDist = (Vector3.new(basePad.Position.X, 0, basePad.Position.Z) - basePos).Magnitude
+				if flatDist <= dmgRadius then
+					local destroyed = sirenModel:GetAttribute("Destroyed") == true
+					if not destroyed then
+						local sirenId = sirenModel:GetAttribute("SirenId")
+						if typeof(sirenId) == "string" then
+							sirenDamageRequest:Fire(sirenId, dmgAmount, session.player)
+						end
+					elseif sirenModel:GetAttribute("DebrisLaunched") ~= true then
+						sirenModel:SetAttribute("DebrisLaunched", true)
+						awardScore(session, SirenConfig.SIREN_POINTS, true)
+
+						local pole = sirenModel:FindFirstChild("Pole")
+						if pole and pole:IsA("BasePart") then
+							addDebrisPart(session, pole, tier.funnelRadius)
+						end
+						local beacon = sirenModel:FindFirstChild("Beacon")
+						if beacon and beacon:IsA("BasePart") then
+							addDebrisPart(session, beacon, tier.funnelRadius)
+						end
+						local headParts = sirenModel:FindFirstChild("HeadParts")
+						if headParts then
+							for _, hp in ipairs(headParts:GetChildren()) do
+								if hp:IsA("BasePart") then
+									addDebrisPart(session, hp, tier.funnelRadius)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+
+		-- Pull destructible landmarks into the vortex
+		if destFolder then
+			local sucRadius = tier.suctionRadius * (if session.surging then 1.18 else 1.0)
+			for _, prop in ipairs(destFolder:GetChildren()) do
+				if prop:IsA("BasePart") and prop:GetAttribute("Destructible") == true and prop:GetAttribute("Captured") ~= true then
+					local flatDist = (Vector3.new(prop.Position.X, 0, prop.Position.Z) - basePos).Magnitude
+					if flatDist <= sucRadius then
+						prop:SetAttribute("Captured", true)
+						local pts = prop:GetAttribute("Points")
+						awardScore(session, if typeof(pts) == "number" then pts else SirenConfig.PROP_POINTS, false)
+						addDebrisPart(session, prop, tier.funnelRadius)
+					end
+				end
+			end
+		end
+
+		-- Update orbiting debris
+		for i = #session.capturedDebris, 1, -1 do
+			local item = session.capturedDebris[i]
+			if not item.part.Parent then
+				table.remove(session.capturedDebris, i)
+				continue
+			end
+			item.lifeRemaining -= dt
+			if item.lifeRemaining <= 0 then
+				-- Fling outward and restore collision briefly before cleanup
+				local flingDir = Vector3.new(math.cos(item.angle), 0.75, math.sin(item.angle)).Unit
+				item.part.AssemblyLinearVelocity = flingDir * (65 + session.efIndex * 18)
+				item.part.CanCollide = true
+				table.remove(session.capturedDebris, i)
+			else
+				item.angle += item.spinSpeed * dt * surgeMult
+				item.height = math.min(tier.funnelHeight * 0.85, item.height + dt * 11)
+				local targetPos = basePos + Vector3.new(math.cos(item.angle) * item.radius, item.height, math.sin(item.angle) * item.radius)
+				local toTarget = targetPos - item.part.Position
+				item.part.AssemblyLinearVelocity = toTarget * 9
+				item.part.AssemblyAngularVelocity = Vector3.new(4, 7, 3)
+			end
+		end
+	end
+end)
+]]></ProtectedString>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="ServerStorage" referent="RBX000012">
+		<Properties>
+			<string name="Name">ServerStorage</string>
+		</Properties>
+	</Item>
+	<Item class="StarterGui" referent="RBX000013">
+		<Properties>
+			<string name="Name">StarterGui</string>
+		</Properties>
+	</Item>
+	<Item class="StarterPlayer" referent="RBX000014">
+		<Properties>
+			<string name="Name">StarterPlayer</string>
+		</Properties>
+		<Item class="StarterPlayerScripts" referent="RBX000015">
+			<Properties>
+				<string name="Name">StarterPlayerScripts</string>
+			</Properties>
+		<Item class="LocalScript" referent="RBX000016">
+			<Properties>
+				<string name="Name">SirenAudioClient</string>
+				<bool name="Disabled">false</bool>
+				<ProtectedString name="Source"><![CDATA[--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local SirenConfig = require(ReplicatedStorage:WaitForChild("SirenConfig"))
+
+local effectsFolder = Workspace:FindFirstChild("ClientSirenEffects")
+if not effectsFolder then
+	local f = Instance.new("Folder")
+	f.Name = "ClientSirenEffects"
+	f.Parent = Workspace
+end
+
+local headOffsets: { [BasePart]: CFrame } = {}
+local basePivots: { [string]: CFrame } = {}
+local yawAngles: { [string]: number } = {}
+local rotorRpm: { [string]: number } = {}
+local waveTimers: { [string]: number } = {}
+local activeSoundFlags: { [string]: boolean } = {}
+local dyingPlaying: { [string]: boolean } = {}
+
+local function spawnSoundWave(origin: Vector3, color: Color3)
+	local ring = Instance.new("Part")
+	ring.Name = "SirenWaveRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.45, 7, 7)
+	ring.CFrame = CFrame.new(origin) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = color
+	ring.Transparency = 0.38
+	ring.Parent = effectsFolder
+
+	local tween = TweenService:Create(
+		ring,
+		TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{
+			Size = Vector3.new(0.45, 58, 58),
+			Transparency = 1,
+		}
+	)
+	tween.Completed:Connect(function()
+		ring:Destroy()
+	end)
+	tween:Play()
+end
+
+local function computeModulatedPitch(country: any, tower: any, mode: string, t: number): (number, number)
+	local mod = country.modulation
+	local cycle = math.max(0.5, mod.cycleSec)
+	local phase = (t % cycle) / cycle
+	local minP = if tower then tower.minPitch else mod.minPitch
+	local maxP = if tower then tower.maxPitch else mod.maxPitch
+	local baseP = if tower then tower.basePitch else mod.basePitch
+	local pitch = baseP
+	local vol = 0.85
+
+	if mode == "All Clear" or mode == "Entwarnung" or mode == "Test" or mode == "Chime Test" then
+		pitch = baseP * 0.92
+		vol = 0.65
+		return pitch, vol
+	elseif mode == "Hi-Lo" or mode == "Pulse Alert" or mode == "Feueralarm" then
+		local step = math.floor((t * 1.9) % 2)
+		pitch = if step == 0 then maxP else minP
+		return pitch, 0.9
+	end
+
+	local pattern = if tower then tower.pattern else mod.pattern
+	if pattern == "steady_rotary" then
+		if mode == "Wail" then
+			local wave = 0.5 - 0.5 * math.cos(phase * math.pi * 2)
+			pitch = minP + (maxP - minP) * wave
+		else
+			local rotSpd = if tower then tower.rotarySpeed else mod.rotarySpeed
+			pitch = baseP + math.sin(t * rotSpd * 2.2) * 0.05
+			vol = 0.62 + 0.38 * (0.5 + 0.5 * math.sin(t * rotSpd))
+		end
+	elseif pattern == "air_raid_wail" then
+		local wave = 0.5 - 0.5 * math.cos(phase * math.pi * 2)
+		pitch = minP + (maxP - minP) * wave
+	elseif pattern == "j_alert" then
+		if phase < 0.72 then
+			local rise = phase / 0.72
+			pitch = minP + (maxP - minP) * (rise ^ 1.3)
+		else
+			pitch = maxP
+			vol = 0.35
+		end
+	elseif pattern == "e57_wave" then
+		local wave = 0.5 - 0.5 * math.cos(phase * math.pi * 2)
+		pitch = minP + (maxP - minP) * wave
+	elseif pattern == "saip_cycles" then
+		if phase < 0.35 then
+			pitch = minP + (maxP - minP) * (phase / 0.35)
+		elseif phase < 0.65 then
+			pitch = maxP
+		else
+			pitch = maxP - (maxP - minP) * ((phase - 0.65) / 0.35)
+		end
+	elseif pattern == "red_alert" then
+		local tri = if phase < 0.5 then phase * 2 else (1 - phase) * 2
+		pitch = minP + (maxP - minP) * tri
+	end
+
+	return pitch, vol
+end
+
+RunService.RenderStepped:Connect(function(dt: number)
+	local sirensFolder = Workspace:FindFirstChild("Sirens")
+	if not sirensFolder then
+		return
+	end
+
+	local now = os.clock()
+
+	for _, model in ipairs(sirensFolder:GetChildren()) do
+		if not model:IsA("Model") then
+			continue
+		end
+		local sirenId = model:GetAttribute("SirenId")
+		local countryId = model:GetAttribute("CountryId")
+		local idxAttr = model:GetAttribute("Index")
+		if typeof(sirenId) ~= "string" or typeof(countryId) ~= "string" then
+			continue
+		end
+		local country = SirenConfig.COUNTRIES[countryId]
+		if not country then
+			continue
+		end
+		local tower = if typeof(idxAttr) == "number" and country.towers then country.towers[idxAttr] else nil
+
+		local isActive = model:GetAttribute("Active") == true
+		local isDestroyed = model:GetAttribute("Destroyed") == true
+		local mode = model:GetAttribute("Mode")
+		local modeStr = if typeof(mode) == "string" then mode else country.defaultMode
+		local health = model:GetAttribute("Health")
+		local maxHealth = model:GetAttribute("MaxHealth")
+		local healthRatio = if typeof(health) == "number" and typeof(maxHealth) == "number" and maxHealth > 0
+			then math.clamp(health / maxHealth, 0, 1)
+			else 1
+
+		-- Physical rotor spin-up / coast-down inertia
+		local spinUpSec = if typeof(model:GetAttribute("SpinUpSec")) == "number" then model:GetAttribute("SpinUpSec") :: number else 1.5
+		local coastDownSec = if typeof(model:GetAttribute("CoastDownSec")) == "number" then model:GetAttribute("CoastDownSec") :: number else 4.0
+		local rotates = model:GetAttribute("Rotates") == true
+		local rotarySpeed = if typeof(model:GetAttribute("RotarySpeed")) == "number" then model:GetAttribute("RotarySpeed") :: number else 0
+
+		local rpm = rotorRpm[sirenId] or 0
+		if isDestroyed then
+			rpm = 0
+		elseif isActive then
+			rpm = math.min(1, rpm + dt / math.max(0.05, spinUpSec))
+		else
+			rpm = math.max(0, rpm - dt / math.max(0.05, coastDownSec))
+		end
+		rotorRpm[sirenId] = rpm
+
+		local headPivot = model:FindFirstChild("HeadPivot")
+		local headFolder = model:FindFirstChild("HeadParts")
+		if headPivot and headPivot:IsA("BasePart") and headFolder and not isDestroyed then
+			if not basePivots[sirenId] then
+				basePivots[sirenId] = headPivot.CFrame
+			end
+			for _, part in ipairs(headFolder:GetChildren()) do
+				if part:IsA("BasePart") and part.Anchored and not headOffsets[part] then
+					headOffsets[part] = basePivots[sirenId]:ToObjectSpace(part.CFrame)
+				end
+			end
+
+			local yaw = yawAngles[sirenId] or 0
+			if rotates and rpm > 0.02 then
+				yaw += rotarySpeed * math.max(0.3, rpm) * dt
+				yawAngles[sirenId] = yaw
+			end
+			local damageTilt = (1 - healthRatio) * 0.24
+			local rotatedPivot = basePivots[sirenId] * CFrame.Angles(damageTilt, yaw, damageTilt * 0.6)
+			for _, part in ipairs(headFolder:GetChildren()) do
+				if part:IsA("BasePart") and part.Anchored and headOffsets[part] then
+					part.CFrame = rotatedPivot * headOffsets[part]
+					if part.Name == "BeamCone" then
+						part.Transparency = if rpm > 0.1 then (0.94 - rpm * 0.18) else 1
+					end
+				end
+			end
+		else
+			basePivots[sirenId] = nil
+		end
+
+		-- Beacon pulse & expanding visual sound waves
+		local beacon = model:FindFirstChild("Beacon")
+		if beacon and beacon:IsA("BasePart") then
+			local light = beacon:FindFirstChild("BeaconLight")
+			if (isActive or rpm > 0.2) and not isDestroyed then
+				local flash = 0.5 + 0.5 * math.sin(now * 8.5)
+				if light and light:IsA("PointLight") then
+					light.Brightness = (1.2 + flash * 3.4) * rpm
+				end
+				local nextWave = waveTimers[sirenId] or 0
+				if now >= nextWave then
+					waveTimers[sirenId] = now + 0.75
+					spawnSoundWave(beacon.Position, country.accentColor)
+				end
+			end
+		end
+
+		-- Audio playback & spin-up / coast-down modulation
+		local soundEmitter = model:FindFirstChild("SoundEmitter")
+		local sound = if soundEmitter then soundEmitter:FindFirstChild("SirenAudio") else nil
+		if sound and sound:IsA("Sound") then
+			if isDestroyed then
+				if activeSoundFlags[sirenId] and not dyingPlaying[sirenId] then
+					activeSoundFlags[sirenId] = false
+					dyingPlaying[sirenId] = true
+					local fadeTween = TweenService:Create(
+						sound,
+						TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+						{ PlaybackSpeed = 0.2, Volume = 0 }
+					)
+					fadeTween.Completed:Connect(function()
+						sound:Stop()
+						dyingPlaying[sirenId] = false
+					end)
+					fadeTween:Play()
+				end
+			elseif isActive or rpm > 0.02 then
+				dyingPlaying[sirenId] = false
+				activeSoundFlags[sirenId] = true
+				if not sound.IsPlaying then
+					sound:Play()
+				end
+				local pitch, vol = computeModulatedPitch(country, tower, modeStr, now)
+				local damageSag = 0.44 + 0.56 * healthRatio
+				local rpmPitch = 0.25 + 0.75 * rpm
+				sound.PlaybackSpeed = math.clamp(pitch * damageSag * rpmPitch, 0.22, 2.2)
+				sound.Volume = vol * math.clamp(rpm, 0.05, 1)
+			else
+				if activeSoundFlags[sirenId] then
+					activeSoundFlags[sirenId] = false
+					sound:Stop()
+				end
+			end
+		end
+	end
+end)
+
+Workspace.ChildRemoved:Connect(function(child: Instance)
+	if child.Name == "Sirens" then
+		table.clear(headOffsets)
+		table.clear(basePivots)
+		table.clear(yawAngles)
+		table.clear(rotorRpm)
+		table.clear(waveTimers)
+		table.clear(activeSoundFlags)
+		table.clear(dyingPlaying)
+	end
+end)
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="LocalScript" referent="RBX000017">
+			<Properties>
+				<string name="Name">GameController</string>
+				<bool name="Disabled">false</bool>
+				<ProtectedString name="Source"><![CDATA[--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local SirenConfig = require(ReplicatedStorage:WaitForChild("SirenConfig"))
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
+local sirenCommandRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.SirenCommand) :: RemoteEvent
+local sirenStateSyncRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.SirenStateSync) :: RemoteEvent
+local toggleTornadoRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.ToggleTornado) :: RemoteEvent
+local tornadoSurgeRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.TornadoSurge) :: RemoteEvent
+local tornadoStateSyncRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.TornadoStateSync) :: RemoteEvent
+local worldRebuildRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.WorldRebuild) :: RemoteEvent
+local alertBroadcastRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.AlertBroadcast) :: RemoteEvent
+local teleportRemote = remotesFolder:WaitForChild(SirenConfig.REMOTES.TeleportCountry) :: RemoteEvent
+
+local sirenStates: { [string]: any } = {}
+local tornadoState = {
+	active = false,
+	surging = false,
+	score = 0,
+	sirensDestroyed = 0,
+	efIndex = 1,
+	rating = "EF1",
+}
+local dispatchVisible = false
+local isSurgingHeld = false
+
+-- Build UI
+local existingGui = playerGui:FindFirstChild("WorldSirenHud")
+if existingGui then
+	existingGui:Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "WorldSirenHud"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+gui.Parent = playerGui
+
+local function addCorner(parent: GuiObject, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+
+local function addStroke(parent: GuiObject, color: Color3, thickness: number)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thickness
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+end
+
+-- Top Status Bar
+local topBar = Instance.new("Frame")
+topBar.Name = "TopBar"
+topBar.Size = UDim2.new(0, 680, 0, 56)
+topBar.Position = UDim2.new(0.5, -340, 0, 12)
+topBar.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+topBar.BackgroundTransparency = 0.12
+topBar.BorderSizePixel = 0
+topBar.Parent = gui
+addCorner(topBar, 10)
+addStroke(topBar, Color3.fromRGB(58, 68, 86), 1.5)
+
+local topLayout = Instance.new("UIListLayout")
+topLayout.FillDirection = Enum.FillDirection.Horizontal
+topLayout.HorizontalAlignment = Enum.HorizontalAlignment.SpaceEvenly
+topLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+topLayout.Padding = UDim.new(0, 8)
+topLayout.Parent = topBar
+
+local function makeMetricChip(name: string, labelText: string, valueText: string, accent: Color3): TextLabel
+	local box = Instance.new("Frame")
+	box.Name = name
+	box.Size = UDim2.new(0, 155, 0, 42)
+	box.BackgroundColor3 = Color3.fromRGB(24, 30, 42)
+	box.BorderSizePixel = 0
+	box.Parent = topBar
+	addCorner(box, 8)
+
+	local caption = Instance.new("TextLabel")
+	caption.Size = UDim2.new(1, -10, 0, 16)
+	caption.Position = UDim2.fromOffset(6, 3)
+	caption.BackgroundTransparency = 1
+	caption.TextXAlignment = Enum.TextXAlignment.Left
+	caption.Font = Enum.Font.GothamSemibold
+	caption.TextSize = 11
+	caption.TextColor3 = Color3.fromRGB(152, 164, 184)
+	caption.Text = labelText
+	caption.Parent = box
+
+	local val = Instance.new("TextLabel")
+	val.Name = "Value"
+	val.Size = UDim2.new(1, -10, 0, 20)
+	val.Position = UDim2.fromOffset(6, 19)
+	val.BackgroundTransparency = 1
+	val.TextXAlignment = Enum.TextXAlignment.Left
+	val.Font = Enum.Font.GothamBold
+	val.TextSize = 15
+	val.TextColor3 = accent
+	val.Text = valueText
+	val.Parent = box
+
+	return val
+end
+
+local intactValue = makeMetricChip("IntactChip", "INTACT SIRENS", "12 / 12", Color3.fromRGB(240, 245, 255))
+local activeValue = makeMetricChip("ActiveChip", "SOUNDING NOW", "0 ACTIVE", Color3.fromRGB(255, 190, 62))
+local formValue = makeMetricChip("FormChip", "PLAYER FORM", "OPERATOR", Color3.fromRGB(115, 210, 255))
+local scoreValue = makeMetricChip("ScoreChip", "STORM SCORE", "0 PTS", Color3.fromRGB(110, 224, 148))
+
+-- Emergency Alert Toast
+local alertBanner = Instance.new("Frame")
+alertBanner.Name = "AlertBanner"
+alertBanner.Size = UDim2.new(0, 520, 0, 54)
+alertBanner.Position = UDim2.new(0.5, -260, 0, 76)
+alertBanner.BackgroundColor3 = Color3.fromRGB(22, 26, 36)
+alertBanner.BackgroundTransparency = 0.08
+alertBanner.Visible = false
+alertBanner.Parent = gui
+addCorner(alertBanner, 8)
+addStroke(alertBanner, Color3.fromRGB(245, 165, 55), 2)
+
+local alertTitle = Instance.new("TextLabel")
+alertTitle.Size = UDim2.new(1, -16, 0, 20)
+alertTitle.Position = UDim2.fromOffset(8, 4)
+alertTitle.BackgroundTransparency = 1
+alertTitle.Font = Enum.Font.GothamBold
+alertTitle.TextSize = 14
+alertTitle.TextColor3 = Color3.fromRGB(255, 196, 68)
+alertTitle.TextXAlignment = Enum.TextXAlignment.Left
+alertTitle.Text = "EMERGENCY BROADCAST"
+alertTitle.Parent = alertBanner
+
+local alertMsg = Instance.new("TextLabel")
+alertMsg.Size = UDim2.new(1, -16, 0, 24)
+alertMsg.Position = UDim2.fromOffset(8, 24)
+alertMsg.BackgroundTransparency = 1
+alertMsg.Font = Enum.Font.Gotham
+alertMsg.TextSize = 13
+alertMsg.TextColor3 = Color3.fromRGB(232, 238, 248)
+alertMsg.TextXAlignment = Enum.TextXAlignment.Left
+alertMsg.TextTruncate = Enum.TextTruncate.AtEnd
+alertMsg.Text = ""
+alertMsg.Parent = alertBanner
+
+-- Bottom Action Dock
+local bottomDock = Instance.new("Frame")
+bottomDock.Name = "BottomDock"
+bottomDock.Size = UDim2.new(0, 620, 0, 58)
+bottomDock.Position = UDim2.new(0.5, -310, 1, -72)
+bottomDock.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+bottomDock.BackgroundTransparency = 0.1
+bottomDock.BorderSizePixel = 0
+bottomDock.Parent = gui
+addCorner(bottomDock, 12)
+addStroke(bottomDock, Color3.fromRGB(58, 68, 86), 1.5)
+
+local dockLayout = Instance.new("UIListLayout")
+dockLayout.FillDirection = Enum.FillDirection.Horizontal
+dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+dockLayout.Padding = UDim.new(0, 10)
+dockLayout.Parent = bottomDock
+
+local function makeDockButton(name: string, text: string, bg: Color3, width: number): TextButton
+	local btn = Instance.new("TextButton")
+	btn.Name = name
+	btn.Size = UDim2.fromOffset(width, 40)
+	btn.BackgroundColor3 = bg
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.TextColor3 = Color3.fromRGB(250, 252, 255)
+	btn.AutoButtonColor = true
+	btn.Text = text
+	btn.Parent = bottomDock
+	addCorner(btn, 8)
+	return btn
+end
+
+local tornadoBtn = makeDockButton("TornadoBtn", "BECOME TORNADO [T]", Color3.fromRGB(205, 86, 38), 178)
+local surgeBtn = makeDockButton("SurgeBtn", "VORTEX SURGE [Shift]", Color3.fromRGB(224, 146, 36), 156)
+surgeBtn.Visible = false
+local dispatchBtn = makeDockButton("DispatchBtn", "COUNTRY SIRENS [M]", Color3.fromRGB(40, 110, 198), 164)
+local rebuildBtn = makeDockButton("RebuildBtn", "REBUILD WORLD", Color3.fromRGB(52, 134, 96), 132)
+
+-- Global Siren Dispatch Panel
+local dispatchPanel = Instance.new("Frame")
+dispatchPanel.Name = "DispatchPanel"
+dispatchPanel.Size = UDim2.new(0, 600, 0, 440)
+dispatchPanel.Position = UDim2.new(0.5, -300, 0.5, -220)
+dispatchPanel.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+dispatchPanel.BackgroundTransparency = 0.04
+dispatchPanel.Visible = false
+dispatchPanel.Parent = gui
+addCorner(dispatchPanel, 12)
+addStroke(dispatchPanel, Color3.fromRGB(68, 84, 110), 2)
+
+local panelHeader = Instance.new("Frame")
+panelHeader.Size = UDim2.new(1, 0, 0, 48)
+panelHeader.BackgroundColor3 = Color3.fromRGB(24, 30, 42)
+panelHeader.BorderSizePixel = 0
+panelHeader.Parent = dispatchPanel
+addCorner(panelHeader, 12)
+
+local panelTitle = Instance.new("TextLabel")
+panelTitle.Size = UDim2.new(1, -90, 1, 0)
+panelTitle.Position = UDim2.fromOffset(16, 0)
+panelTitle.BackgroundTransparency = 1
+panelTitle.Font = Enum.Font.GothamBold
+panelTitle.TextSize = 16
+panelTitle.TextColor3 = Color3.fromRGB(240, 245, 255)
+panelTitle.TextXAlignment = Enum.TextXAlignment.Left
+panelTitle.Text = "GLOBAL SIREN DISPATCH CONSOLE"
+panelTitle.Parent = panelHeader
+
+local closePanelBtn = Instance.new("TextButton")
+closePanelBtn.Size = UDim2.fromOffset(68, 30)
+closePanelBtn.Position = UDim2.new(1, -80, 0.5, -15)
+closePanelBtn.BackgroundColor3 = Color3.fromRGB(68, 76, 92)
+closePanelBtn.Font = Enum.Font.GothamBold
+closePanelBtn.TextSize = 12
+closePanelBtn.TextColor3 = Color3.fromRGB(245, 248, 255)
+closePanelBtn.Text = "CLOSE"
+closePanelBtn.Parent = panelHeader
+addCorner(closePanelBtn, 6)
+
+local countryScroll = Instance.new("ScrollingFrame")
+countryScroll.Size = UDim2.new(1, -24, 1, -118)
+countryScroll.Position = UDim2.fromOffset(12, 56)
+countryScroll.BackgroundTransparency = 1
+countryScroll.BorderSizePixel = 0
+countryScroll.ScrollBarThickness = 6
+countryScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+countryScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+countryScroll.Parent = dispatchPanel
+
+local scrollLayout = Instance.new("UIListLayout")
+scrollLayout.Padding = UDim.new(0, 8)
+scrollLayout.Parent = countryScroll
+
+type CountryRowRefs = {
+	statusLabel: TextLabel,
+	toggleBtn: TextButton,
+	modeBtn: TextButton,
+}
+local countryRows: { [string]: CountryRowRefs } = {}
+
+for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+	local country = SirenConfig.COUNTRIES[countryId]
+	local row = Instance.new("Frame")
+	row.Name = "Row_" .. countryId
+	row.Size = UDim2.new(1, -8, 0, 66)
+	row.BackgroundColor3 = Color3.fromRGB(24, 30, 42)
+	row.BorderSizePixel = 0
+	row.Parent = countryScroll
+	addCorner(row, 8)
+	addStroke(row, Color3.fromRGB(50, 60, 78), 1)
+
+	-- Authentic 3:2 national flag icon
+	local flagFrame = Instance.new("Frame")
+	flagFrame.Name = "FlagIcon"
+	flagFrame.Size = UDim2.fromOffset(36, 24)
+	flagFrame.Position = UDim2.fromOffset(10, 21)
+	flagFrame.BorderSizePixel = 0
+	flagFrame.Parent = row
+	SirenConfig.populateFlagGui(countryId, flagFrame, false)
+	addStroke(flagFrame, Color3.fromRGB(70, 82, 102), 1)
+
+	local nameLbl = Instance.new("TextLabel")
+	nameLbl.Size = UDim2.new(1, -344, 0, 20)
+	nameLbl.Position = UDim2.fromOffset(54, 6)
+	nameLbl.BackgroundTransparency = 1
+	nameLbl.Font = Enum.Font.GothamBold
+	nameLbl.TextSize = 14
+	nameLbl.TextColor3 = Color3.fromRGB(240, 245, 255)
+	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+	nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	nameLbl.Text = country.name .. " (" .. country.code .. ")"
+	nameLbl.Parent = row
+
+	local modelLbl = Instance.new("TextLabel")
+	modelLbl.Size = UDim2.new(1, -344, 0, 16)
+	modelLbl.Position = UDim2.fromOffset(54, 26)
+	modelLbl.BackgroundTransparency = 1
+	modelLbl.Font = Enum.Font.Gotham
+	modelLbl.TextSize = 11
+	modelLbl.TextColor3 = Color3.fromRGB(160, 174, 195)
+	modelLbl.TextXAlignment = Enum.TextXAlignment.Left
+	modelLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	modelLbl.Text = country.sirenModel
+	modelLbl.Parent = row
+
+	local statusLbl = Instance.new("TextLabel")
+	statusLbl.Size = UDim2.new(1, -344, 0, 16)
+	statusLbl.Position = UDim2.fromOffset(54, 44)
+	statusLbl.BackgroundTransparency = 1
+	statusLbl.Font = Enum.Font.GothamSemibold
+	statusLbl.TextSize = 11
+	statusLbl.TextColor3 = Color3.fromRGB(130, 195, 145)
+	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	statusLbl.Text = "2/2 INTACT - STANDBY"
+	statusLbl.Parent = row
+
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Size = UDim2.fromOffset(96, 36)
+	toggleBtn.Position = UDim2.new(1, -282, 0.5, -18)
+	toggleBtn.BackgroundColor3 = Color3.fromRGB(205, 82, 42)
+	toggleBtn.Font = Enum.Font.GothamBold
+	toggleBtn.TextSize = 12
+	toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleBtn.Text = "ACTIVATE"
+	toggleBtn.Parent = row
+	addCorner(toggleBtn, 6)
+
+	local modeBtn = Instance.new("TextButton")
+	modeBtn.Size = UDim2.fromOffset(112, 36)
+	modeBtn.Position = UDim2.new(1, -178, 0.5, -18)
+	modeBtn.BackgroundColor3 = Color3.fromRGB(52, 62, 82)
+	modeBtn.Font = Enum.Font.GothamSemibold
+	modeBtn.TextSize = 11
+	modeBtn.TextColor3 = Color3.fromRGB(230, 238, 250)
+	modeBtn.Text = country.defaultMode
+	modeBtn.Parent = row
+	addCorner(modeBtn, 6)
+
+	local goBtn = Instance.new("TextButton")
+	goBtn.Size = UDim2.fromOffset(52, 36)
+	goBtn.Position = UDim2.new(1, -58, 0.5, -18)
+	goBtn.BackgroundColor3 = Color3.fromRGB(40, 110, 185)
+	goBtn.Font = Enum.Font.GothamBold
+	goBtn.TextSize = 12
+	goBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	goBtn.Text = "GO"
+	goBtn.Parent = row
+	addCorner(goBtn, 6)
+
+	toggleBtn.Activated:Connect(function()
+		sirenCommandRemote:FireServer("toggle_country", countryId)
+	end)
+	modeBtn.Activated:Connect(function()
+		sirenCommandRemote:FireServer("set_mode", { countryId = countryId })
+	end)
+	goBtn.Activated:Connect(function()
+		teleportRemote:FireServer(countryId)
+	end)
+
+	countryRows[countryId] = {
+		statusLabel = statusLbl,
+		toggleBtn = toggleBtn,
+		modeBtn = modeBtn,
+	}
+end
+
+-- Panel Footer
+local panelFooter = Instance.new("Frame")
+panelFooter.Size = UDim2.new(1, -24, 0, 48)
+panelFooter.Position = UDim2.new(0, 12, 1, -54)
+panelFooter.BackgroundTransparency = 1
+panelFooter.Parent = dispatchPanel
+
+local footerLayout = Instance.new("UIListLayout")
+footerLayout.FillDirection = Enum.FillDirection.Horizontal
+footerLayout.HorizontalAlignment = Enum.HorizontalAlignment.SpaceBetween
+footerLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+footerLayout.Parent = panelFooter
+
+local function makeFooterBtn(text: string, bg: Color3): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(168, 38)
+	b.BackgroundColor3 = bg
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 12
+	b.TextColor3 = Color3.fromRGB(255, 255, 255)
+	b.Text = text
+	b.Parent = panelFooter
+	addCorner(b, 8)
+	return b
+end
+
+local activateAllBtn = makeFooterBtn("ACTIVATE ALL SIRENS", Color3.fromRGB(206, 56, 48))
+local silenceAllBtn = makeFooterBtn("SILENCE ALL", Color3.fromRGB(64, 74, 92))
+local rebuildAllBtn = makeFooterBtn("REBUILD WORLD", Color3.fromRGB(48, 140, 98))
+
+-- Victory Overlay
+local victoryOverlay = Instance.new("Frame")
+victoryOverlay.Name = "VictoryOverlay"
+victoryOverlay.Size = UDim2.fromOffset(420, 220)
+victoryOverlay.Position = UDim2.new(0.5, -210, 0.5, -110)
+victoryOverlay.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+victoryOverlay.Visible = false
+victoryOverlay.Parent = gui
+addCorner(victoryOverlay, 14)
+addStroke(victoryOverlay, Color3.fromRGB(250, 198, 56), 2.5)
+
+local vicTitle = Instance.new("TextLabel")
+vicTitle.Size = UDim2.new(1, -24, 0, 40)
+vicTitle.Position = UDim2.fromOffset(12, 18)
+vicTitle.BackgroundTransparency = 1
+vicTitle.Font = Enum.Font.GothamBold
+vicTitle.TextSize = 22
+vicTitle.TextColor3 = Color3.fromRGB(250, 204, 64)
+vicTitle.Text = "GLOBAL SILENCE ACHIEVED!"
+vicTitle.Parent = victoryOverlay
+
+local vicBody = Instance.new("TextLabel")
+vicBody.Size = UDim2.new(1, -32, 0, 74)
+vicBody.Position = UDim2.fromOffset(16, 62)
+vicBody.BackgroundTransparency = 1
+vicBody.Font = Enum.Font.Gotham
+vicBody.TextSize = 14
+vicBody.TextWrapped = true
+vicBody.TextColor3 = Color3.fromRGB(220, 228, 242)
+vicBody.Text = "All 12 country sirens have been demolished by tornado fury. Rebuild the world to trigger another global alarm storm."
+vicBody.Parent = victoryOverlay
+
+local vicRebuildBtn = Instance.new("TextButton")
+vicRebuildBtn.Size = UDim2.fromOffset(220, 44)
+vicRebuildBtn.Position = UDim2.new(0.5, -110, 1, -62)
+vicRebuildBtn.BackgroundColor3 = Color3.fromRGB(48, 148, 102)
+vicRebuildBtn.Font = Enum.Font.GothamBold
+vicRebuildBtn.TextSize = 14
+vicRebuildBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+vicRebuildBtn.Text = "REBUILD & PLAY AGAIN"
+vicRebuildBtn.Parent = victoryOverlay
+addCorner(vicRebuildBtn, 8)
+
+local function refreshUi()
+	local totalIntact = 0
+	local totalActive = 0
+
+	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local intact = 0
+		local active = 0
+		local mode = SirenConfig.COUNTRIES[countryId].defaultMode
+		for _, st in pairs(sirenStates) do
+			if st.countryId == countryId then
+				mode = st.mode
+				if not st.destroyed then
+					intact += 1
+					totalIntact += 1
+					if st.active then
+						active += 1
+						totalActive += 1
+					end
+				end
+			end
+		end
+
+		local refs = countryRows[countryId]
+		if refs then
+			refs.modeBtn.Text = mode
+			if intact == 0 then
+				refs.statusLabel.Text = "0/2 INTACT - DESTROYED"
+				refs.statusLabel.TextColor3 = Color3.fromRGB(235, 92, 86)
+				refs.toggleBtn.Text = "OFFLINE"
+				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(58, 62, 72)
+			elseif active > 0 then
+				refs.statusLabel.Text = tostring(intact) .. "/2 INTACT - SOUNDING"
+				refs.statusLabel.TextColor3 = Color3.fromRGB(255, 195, 68)
+				refs.toggleBtn.Text = "SILENCE"
+				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(64, 152, 92)
+			else
+				refs.statusLabel.Text = tostring(intact) .. "/2 INTACT - STANDBY"
+				refs.statusLabel.TextColor3 = Color3.fromRGB(130, 195, 145)
+				refs.toggleBtn.Text = "ACTIVATE"
+				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(205, 82, 42)
+			end
+		end
+	end
+
+	intactValue.Text = tostring(totalIntact) .. " / 12"
+	activeValue.Text = tostring(totalActive) .. " ACTIVE"
+	scoreValue.Text = tostring(tornadoState.score) .. " PTS"
+
+	if tornadoState.active then
+		formValue.Text = tornadoState.rating .. (if tornadoState.surging then " SURGE!" else " TORNADO")
+		formValue.TextColor3 = Color3.fromRGB(255, 145, 72)
+		tornadoBtn.Text = "EXIT TORNADO [T]"
+		tornadoBtn.BackgroundColor3 = Color3.fromRGB(185, 48, 56)
+		surgeBtn.Visible = true
+	else
+		formValue.Text = "OPERATOR"
+		formValue.TextColor3 = Color3.fromRGB(115, 210, 255)
+		tornadoBtn.Text = "BECOME TORNADO [T]"
+		tornadoBtn.BackgroundColor3 = Color3.fromRGB(205, 86, 38)
+		surgeBtn.Visible = false
+	end
+end
+
+local function setDispatchVisible(visible: boolean)
+	dispatchVisible = visible
+	dispatchPanel.Visible = visible
+end
+
+-- Button connections
+tornadoBtn.Activated:Connect(function()
+	toggleTornadoRemote:FireServer()
+end)
+
+surgeBtn.MouseButton1Down:Connect(function()
+	if tornadoState.active and not isSurgingHeld then
+		isSurgingHeld = true
+		tornadoSurgeRemote:FireServer(true)
+	end
+end)
+surgeBtn.MouseButton1Up:Connect(function()
+	if isSurgingHeld then
+		isSurgingHeld = false
+		tornadoSurgeRemote:FireServer(false)
+	end
+end)
+
+dispatchBtn.Activated:Connect(function()
+	setDispatchVisible(not dispatchVisible)
+end)
+closePanelBtn.Activated:Connect(function()
+	setDispatchVisible(false)
+end)
+rebuildBtn.Activated:Connect(function()
+	victoryOverlay.Visible = false
+	worldRebuildRemote:FireServer()
+end)
+rebuildAllBtn.Activated:Connect(function()
+	victoryOverlay.Visible = false
+	worldRebuildRemote:FireServer()
+end)
+vicRebuildBtn.Activated:Connect(function()
+	victoryOverlay.Visible = false
+	worldRebuildRemote:FireServer()
+end)
+activateAllBtn.Activated:Connect(function()
+	sirenCommandRemote:FireServer("activate_all")
+end)
+silenceAllBtn.Activated:Connect(function()
+	sirenCommandRemote:FireServer("silence_all")
+end)
+
+-- Keyboard shortcuts
+UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+	if gameProcessed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.T then
+		toggleTornadoRemote:FireServer()
+	elseif input.KeyCode == Enum.KeyCode.M then
+		setDispatchVisible(not dispatchVisible)
+	elseif input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+		if tornadoState.active and not isSurgingHeld then
+			isSurgingHeld = true
+			tornadoSurgeRemote:FireServer(true)
+		end
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input: InputObject)
+	if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+		if isSurgingHeld then
+			isSurgingHeld = false
+			tornadoSurgeRemote:FireServer(false)
+		end
+	end
+end)
+
+-- Remote listeners
+sirenStateSyncRemote.OnClientEvent:Connect(function(states: any)
+	if typeof(states) == "table" then
+		sirenStates = states
+		refreshUi()
+	end
+end)
+
+tornadoStateSyncRemote.OnClientEvent:Connect(function(state: any)
+	if typeof(state) == "table" then
+		tornadoState = state
+		if not tornadoState.active then
+			isSurgingHeld = false
+		end
+		local tier = SirenConfig.EF_TIERS[tornadoState.efIndex] or SirenConfig.EF_TIERS[1]
+		if tornadoState.active then
+			player.CameraMinZoomDistance = tier.cameraDistance * 0.75
+			player.CameraMaxZoomDistance = math.max(96, tier.cameraDistance * 1.4)
+		else
+			player.CameraMinZoomDistance = 8
+			player.CameraMaxZoomDistance = 90
+		end
+		refreshUi()
+	end
+end)
+
+local alertCounter = 0
+alertBroadcastRemote.OnClientEvent:Connect(function(payload: any)
+	if typeof(payload) ~= "table" then
+		return
+	end
+	if payload.openDispatch then
+		setDispatchVisible(true)
+		return
+	end
+	if payload.victory then
+		victoryOverlay.Visible = true
+	end
+	alertCounter += 1
+	local myId = alertCounter
+	alertTitle.Text = if typeof(payload.title) == "string" then payload.title else "ALERT"
+	alertMsg.Text = if typeof(payload.message) == "string" then payload.message else ""
+	if typeof(payload.color) == "Color3" then
+		alertTitle.TextColor3 = payload.color
+	end
+	alertBanner.Visible = true
+	task.delay(4.5, function()
+		if alertCounter == myId then
+			alertBanner.Visible = false
+		end
+	end)
+end)
+
+-- Subtle tornado camera shake
+RunService.RenderStepped:Connect(function()
+	local char = player.Character
+	if not char then
+		return
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return
+	end
+	if tornadoState.active then
+		local intensity = (0.14 + tornadoState.efIndex * 0.08) * (if tornadoState.surging then 1.8 else 1.0)
+		hum.CameraOffset = Vector3.new(
+			(math.random() - 0.5) * intensity,
+			(math.random() - 0.5) * intensity,
+			(math.random() - 0.5) * intensity
+		)
+	elseif hum.CameraOffset.Magnitude > 0.001 then
+		hum.CameraOffset = Vector3.zero
+	end
+end)
+
+refreshUi()
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		</Item>
+		<Item class="StarterCharacterScripts" referent="RBX000018">
+			<Properties>
+				<string name="Name">StarterCharacterScripts</string>
+			</Properties>
+		</Item>
+	</Item>
+</roblox>

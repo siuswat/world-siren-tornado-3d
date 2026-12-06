@@ -1,0 +1,3794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>World Siren &amp; Tornado Sandbox | Global Alert Simulator</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Mandatory modal scroll containment per modern web guidance */
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(8, 12, 18, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Theme-aware surfaces without overriding host :root tokens */
+    .surface-bg {
+      background-color: var(--background, #0d131c);
+      color: var(--foreground, #ecf2fa);
+    }
+    .surface-card {
+      background-color: var(--card, #151d2a);
+      border-color: var(--border, #283447);
+      color: var(--foreground, #ecf2fa);
+    }
+    .surface-elevated {
+      background-color: var(--content, #1b2536);
+      border-color: var(--card-border, #2e3b50);
+    }
+    .text-muted {
+      color: var(--muted-foreground, #96a5ba);
+    }
+    .btn-primary {
+      background-color: var(--primary, #2563eb);
+      color: var(--primary-foreground, #ffffff);
+    }
+
+    button, select, input[type="range"] {
+      min-block-size: 32px;
+    }
+    @media (pointer: coarse) {
+      button, select {
+        min-block-size: 42px;
+      }
+    }
+
+    :where(button, select, input, a):focus-visible {
+      outline: 2px solid var(--primary, #38bdf8);
+      outline-offset: 2px;
+    }
+
+    #stage-wrap {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 600px;
+    }
+
+    #gl-canvas, #world-canvas {
+      touch-action: none;
+      display: block;
+    }
+
+    .meter-bar {
+      transition: height 90ms linear, background-color 150ms ease;
+    }
+  </style>
+</head>
+<body class="surface-bg h-[100dvh] w-full overflow-hidden flex flex-col select-none antialiased">
+  <!-- Top Command Header -->
+  <header class="surface-card border-b px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-3 min-w-0">
+      <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">World Siren &amp; Tornado Sandbox <span class="text-xs font-mono text-sky-400">3D</span></h1>
+      <div class="hidden sm:flex items-center gap-2 text-xs">
+        <span class="surface-elevated border px-2 py-1 rounded-md font-mono tabular-nums">
+          Sirens: <strong id="hud-intact">12/12</strong>
+        </span>
+        <span class="surface-elevated border px-2 py-1 rounded-md font-mono tabular-nums">
+          Sounding: <strong id="hud-active">0</strong>
+        </span>
+        <span class="surface-elevated border px-2 py-1 rounded-md font-mono tabular-nums">
+          Form: <strong id="hud-form">OPERATOR</strong>
+        </span>
+        <span class="surface-elevated border px-2 py-1 rounded-md font-mono tabular-nums">
+          Score: <strong id="hud-score">0</strong>
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="flex items-center gap-1.5 surface-elevated border px-2 py-0.5 rounded-md">
+        <button id="mute-btn" type="button" aria-pressed="false" class="text-xs font-semibold px-2 py-1 rounded hover:opacity-85">
+          Sound: ON
+        </button>
+        <label for="volume-slider" class="sr-only">Master volume</label>
+        <input id="volume-slider" type="range" min="0" max="100" value="65" class="w-16 sm:w-20 accent-[var(--primary)]" aria-label="Master volume">
+      </div>
+
+      <button id="help-btn" type="button" command="show-modal" commandfor="help-dialog" class="surface-elevated border text-xs font-semibold px-2.5 py-1.5 rounded-md hover:opacity-90">
+        Controls
+      </button>
+
+      <button id="drawer-toggle-btn" type="button" aria-expanded="false" aria-controls="dispatch-aside" class="md:hidden btn-primary text-xs font-semibold px-3 py-1.5 rounded-md">
+        Sirens
+      </button>
+    </div>
+
+    <!-- Compact mobile telemetry row -->
+    <div class="w-full flex sm:hidden items-center justify-between gap-1 text-xs pt-1 border-t border-[var(--border)]">
+      <span class="font-mono tabular-nums">Sirens: <strong id="hud-intact-m">12/12</strong></span>
+      <span class="font-mono tabular-nums">Active: <strong id="hud-active-m">0</strong></span>
+      <span class="font-mono tabular-nums" id="hud-form-m">OPERATOR</span>
+      <span class="font-mono tabular-nums"><strong id="hud-score-m">0</strong> pts</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Interactive 3D Viewport + Country Siren Dispatch Console -->
+  <div class="flex-1 min-h-0 flex relative overflow-hidden">
+    <main class="flex-1 min-w-0 relative overflow-hidden">
+      <div id="stage-wrap" class="relative w-full h-full overflow-hidden">
+        <canvas id="gl-canvas" class="absolute inset-0 w-full h-full block" aria-hidden="true"></canvas>
+        <canvas id="world-canvas" class="absolute inset-0 w-full h-full block cursor-crosshair" role="img" aria-label="Interactive 3D world with 6 countries, 12 real-world emergency siren towers, waving national flags, and controllable EF1 to EF5 tornado"></canvas>
+      </div>
+
+      <!-- Subtle Desktop 3D Camera Hint -->
+      <div class="hidden md:flex pointer-events-none absolute top-3 left-3 surface-card/90 border rounded-lg px-2.5 py-1.5 text-xs text-muted shadow-md z-10 backdrop-blur-sm">
+        Right-Drag / Q·R: Orbit 3D · Scroll: Zoom · Click Tower: Toggle
+      </div>
+
+      <!-- Non-blocking Emergency Alert Toast -->
+      <div id="alert-toast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 max-w-[92%] sm:max-w-md transition-opacity duration-200 opacity-0 z-10">
+        <div class="surface-card border rounded-lg px-3.5 py-2 shadow-lg flex items-center gap-2.5">
+          <span id="alert-dot" class="w-2.5 h-2.5 rounded-full shrink-0 bg-amber-500"></span>
+          <div class="min-w-0">
+            <p id="alert-title" class="text-xs font-bold uppercase tracking-wide truncate">Dispatch Ready</p>
+            <p id="alert-body" class="text-xs text-muted truncate">Activate any country siren or press T to become a tornado.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Gameplay Controls Dock -->
+      <div class="w-max max-w-[94%] absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 surface-card border rounded-xl px-2.5 py-2 shadow-xl z-10 flex-wrap justify-center">
+        <button id="tornado-btn" type="button" aria-pressed="false" class="px-3.5 py-2 rounded-lg text-xs font-bold tracking-wide bg-amber-600 text-white hover:bg-amber-500 transition-colors">
+          Become Tornado [T]
+        </button>
+
+        <button id="surge-btn" type="button" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold tracking-wide bg-red-600 text-white hover:bg-red-500 transition-colors">
+          Hold Surge [Space]
+        </button>
+
+        <button id="interact-btn" type="button" class="surface-elevated border px-3 py-2 rounded-lg text-xs font-semibold hover:opacity-90">
+          Toggle Nearest [E]
+        </button>
+
+        <button id="cam-btn" type="button" class="surface-elevated border px-3 py-2 rounded-lg text-xs font-semibold hover:opacity-90">
+          Cam: Follow [C]
+        </button>
+
+        <button id="rebuild-btn" type="button" class="surface-elevated border px-3 py-2 rounded-lg text-xs font-semibold hover:opacity-90">
+          Rebuild World
+        </button>
+      </div>
+
+      <!-- Accessible Live Region (debounced updates only) -->
+      <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </main>
+
+    <!-- Country Siren Dispatch Console (Side panel on desktop, drawer on mobile) -->
+    <aside id="dispatch-aside" aria-label="Country Siren Dispatch" class="surface-card border-l w-80 lg:w-96 flex flex-col shrink-0 z-30 absolute inset-y-0 right-0 translate-x-full md:static md:translate-x-0 transition-transform duration-200 max-w-[90vw]">
+      <div class="px-3.5 py-2.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="text-sm font-bold tracking-tight">Global Siren Dispatch</h2>
+          <p class="text-xs text-muted">Trigger national alert networks</p>
+        </div>
+        <button id="drawer-close-btn" type="button" class="md:hidden surface-elevated border text-xs font-semibold px-2.5 py-1 rounded">
+          Close
+        </button>
+      </div>
+
+      <div class="px-3 py-2 border-b border-[var(--border)] grid grid-cols-2 gap-2 shrink-0">
+        <button id="activate-all-btn" type="button" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold py-2 px-2.5 rounded-md transition-colors">
+          Activate All
+        </button>
+        <button id="silence-all-btn" type="button" class="surface-elevated border hover:opacity-90 text-xs font-semibold py-2 px-2.5 rounded-md">
+          Silence All
+        </button>
+      </div>
+
+      <div id="country-list" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5"></div>
+
+      <div class="px-3.5 py-2.5 border-t border-[var(--border)] text-xs text-muted shrink-0 flex items-center justify-between">
+        <span>EF Scale: <strong id="ef-progress-label" class="text-[var(--foreground)]">EF1 (0 / 250)</strong></span>
+        <span id="nearest-siren-hint" class="font-mono">Move: WASD / Drag</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Help & Controls Modal -->
+  <dialog id="help-dialog" closedby="any" aria-labelledby="help-dialog-title" class="surface-card border rounded-xl p-0 max-w-2xl w-[94vw] max-h-[88dvh] overflow-y-auto shadow-2xl">
+    <div class="p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <h1 id="help-dialog-title" class="text-base font-bold">Controls &amp; Real-World Siren Roster</h1>
+        <form method="dialog">
+          <button value="close" type="submit" autofocus class="surface-elevated border text-xs font-semibold px-3 py-1.5 rounded-md">
+            Close
+          </button>
+        </form>
+      </div>
+
+      <div class="space-y-3 text-xs leading-relaxed">
+        <div>
+          <h2 class="font-bold text-sm mb-1">1. Activate Realistic National Sirens</h2>
+          <p class="text-muted">Trigger individual towers (<strong>#1</strong> or <strong>#2</strong>) or whole countries from the <strong>Global Siren Dispatch</strong> panel, press <strong>E</strong> / click a 3D tower directly in Operator mode, or switch statutory modes. Mechanical models physically spin up and coast down; rotating horns sweep a volumetric 3D acoustic beam.</p>
+        </div>
+        <div>
+          <h2 class="font-bold text-sm mb-1">2. Become a Tornado &amp; Destroy Sirens</h2>
+          <p class="text-muted">Press <strong>T</strong> (or click <strong>Become Tornado</strong>) to morph into a 3D tornado. Sweep through active sirens and landmarks to shred them into spiraling 3D debris and level up from <strong>EF1 to EF5</strong>. Hold <strong>Space</strong> or <strong>Shift</strong> for Vortex Surge speed &amp; damage.</p>
+        </div>
+        <div class="surface-elevated border rounded-lg p-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono">
+          <span>Move: WASD / Arrows / Click</span>
+          <span>Orbit 3D: Right-Drag / Q &amp; R</span>
+          <span>Zoom: Scroll Wheel</span>
+          <span>Camera View: C (Follow / Storm / Aerial)</span>
+          <span>Become Tornado: T</span>
+          <span>Toggle Siren: E / Click 3D Tower</span>
+          <span>Vortex Surge: Space / Shift</span>
+          <span>Quick Jump: Click Mini-Radar</span>
+        </div>
+        <div>
+          <h2 class="font-bold text-sm mb-1.5">12 Real-World Siren Models Featured</h2>
+          <div class="surface-elevated border rounded-lg p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div><strong>USA #1:</strong> Federal Signal Thunderbolt 1000T (4/5-port, 440/550 Hz)</div>
+            <div><strong>USA #2:</strong> Federal Signal 2001-130 (6-port rotating, 790 Hz)</div>
+            <div><strong>UK #1:</strong> Carter Brothers 4HP Double-Ended (10/12-port)</div>
+            <div><strong>UK #2:</strong> Gents of Leicester Tritone (10/12/15-port)</div>
+            <div><strong>JPN #1:</strong> TOA TC-651M Bousai Musen (4-horn + solar)</div>
+            <div><strong>JPN #2:</strong> TOA Vertical Horn Array (Tsunami mast)</div>
+            <div><strong>DEU #1:</strong> Elektror / Hörmann E57 (9-port, 420 Hz)</div>
+            <div><strong>DEU #2:</strong> Hörmann HLS 273 (Compressed air, 420 Hz)</div>
+            <div><strong>FRA #1:</strong> KM Europ 8-Port RNA (380 Hz mechanical)</div>
+            <div><strong>FRA #2:</strong> Hörmann ECN 2400 SAIP (4-horn electronic)</div>
+            <div><strong>ISR #1:</strong> Hörmann ECN 3000 (Pikud HaOref array)</div>
+            <div><strong>ISR #2:</strong> ATI Systems HPSS32 (Tzeva Adom discs)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Global Silence Victory Modal -->
+  <dialog id="victory-dialog" closedby="any" aria-labelledby="victory-dialog-title" class="surface-card border rounded-xl p-0 max-w-md w-[92vw] shadow-2xl">
+    <div class="p-5 space-y-4 text-center">
+      <h1 id="victory-dialog-title" class="text-lg font-bold text-amber-400">Global Silence Achieved!</h1>
+      <p class="text-xs text-muted leading-relaxed">
+        Every siren across all 6 nations has been torn from the ground.
+      </p>
+      <div class="surface-elevated border rounded-lg p-3 grid grid-cols-3 gap-2 text-xs">
+        <div>
+          <div class="text-muted">Final Rating</div>
+          <div id="vic-ef" class="font-bold text-sm mt-0.5">EF5</div>
+        </div>
+        <div>
+          <div class="text-muted">Storm Score</div>
+          <div id="vic-score" class="font-bold text-sm mt-0.5">0</div>
+        </div>
+        <div>
+          <div class="text-muted">Time</div>
+          <div id="vic-time" class="font-bold text-sm mt-0.5">0s</div>
+        </div>
+      </div>
+      <form method="dialog" class="flex items-center justify-center gap-2 pt-1">
+        <button id="vic-close-btn" value="close" type="submit" class="surface-elevated border text-xs font-semibold px-4 py-2 rounded-lg">
+          Keep Exploring
+        </button>
+        <button id="vic-rebuild-btn" value="rebuild" type="submit" autofocus class="btn-primary text-xs font-bold px-4 py-2 rounded-lg">
+          Rebuild &amp; Play Again
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. CONFIGURATION: 6 COUNTRIES, SIREN MODELS & EF1-EF5 TIERS
+      // =========================================================================
+      const WORLD_W = 2400;
+      const WORLD_H = 1600;
+      const PLAZA_X = 1200;
+      const PLAZA_Y = 800;
+
+      const COUNTRIES = [
+        {
+          id: "USA",
+          name: "United States",
+          code: "USA",
+          sirenModel: "Thunderbolt 1000T & FS 2001-130",
+          cx: 480,
+          cy: 340,
+          groundDark: "#243422",
+          groundLight: "#5f7d49",
+          accent: "#f59e0b",
+          flag: ["#b91c1c", "#f8fafc", "#1d4ed8"],
+          modes: ["Alert", "Wail", "Hi-Lo"],
+          audioType: "usa",
+          towers: [
+            {
+              model: "Federal Signal Thunderbolt 1000T",
+              shortName: "Thunderbolt 1000T",
+              manufacturer: "Federal Signal",
+              specs: "4/5-port supercharged · 440/550 Hz · 4 RPM",
+              category: "mechanical",
+              rotates: true,
+              rotRpm: 4.0,
+              beamDeg: 55,
+              spinUpSec: 1.9,
+              coastDownSec: 5.5,
+              baseHz: 440,
+              secondHz: 550,
+              thirdHz: 880,
+              visualType: "thunderbolt_1000t",
+              dx: -130,
+              dy: -78
+            },
+            {
+              model: "Federal Signal 2001-130",
+              shortName: "FS 2001-130",
+              manufacturer: "Federal Signal",
+              specs: "6-port rotary · 790 Hz (470–790 wail) · 3 RPM",
+              category: "mechanical",
+              rotates: true,
+              rotRpm: 3.0,
+              beamDeg: 60,
+              spinUpSec: 3.4,
+              coastDownSec: 7.0,
+              baseHz: 790,
+              secondHz: 395,
+              thirdHz: 1580,
+              visualType: "fedsig_2001_130",
+              dx: 130,
+              dy: 82
+            }
+          ]
+        },
+        {
+          id: "UK",
+          name: "United Kingdom",
+          code: "UK",
+          sirenModel: "Carter 4HP & Gents Tritone",
+          cx: 1200,
+          cy: 255,
+          groundDark: "#1d3126",
+          groundLight: "#4c7258",
+          accent: "#fb923c",
+          flag: ["#1e3a8a", "#f8fafc", "#dc2626"],
+          modes: ["Air Raid Wail", "All Clear", "Flood Alert"],
+          audioType: "uk",
+          towers: [
+            {
+              model: "Carter Brothers 4HP Double-Ended",
+              shortName: "Carter 4HP",
+              manufacturer: "Carter & Co.",
+              specs: "10/12-port WWII dual rotor · 400/480 Hz",
+              category: "mechanical",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 4.8,
+              coastDownSec: 8.5,
+              baseHz: 400,
+              secondHz: 480,
+              thirdHz: 800,
+              visualType: "carter_4hp",
+              dx: -135,
+              dy: 65
+            },
+            {
+              model: "Gents of Leicester Tritone",
+              shortName: "Gents Tritone",
+              manufacturer: "Gent & Co.",
+              specs: "10/12/15-port municipal · 380/456/570 Hz",
+              category: "mechanical",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 4.4,
+              coastDownSec: 7.8,
+              baseHz: 380,
+              secondHz: 456,
+              thirdHz: 570,
+              visualType: "gents_tritone",
+              dx: 135,
+              dy: -65
+            }
+          ]
+        },
+        {
+          id: "JPN",
+          name: "Japan",
+          code: "JPN",
+          sirenModel: "TOA TC-651M & Line Array",
+          cx: 1920,
+          cy: 340,
+          groundDark: "#22332a",
+          groundLight: "#5b7c63",
+          accent: "#f43f5e",
+          flag: ["#f8fafc", "#dc2626", "#f8fafc"],
+          modes: ["J-Alert", "Tsunami Wail", "Chime Test"],
+          audioType: "jpn",
+          towers: [
+            {
+              model: "TOA TC-651M Bousai Musen",
+              shortName: "TOA TC-651M",
+              manufacturer: "TOA Corp.",
+              specs: "4× aluminum reflex horn · J-Alert / Chime",
+              category: "electronic",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 0.08,
+              coastDownSec: 0.14,
+              baseHz: 587,
+              secondHz: 880,
+              thirdHz: 1174,
+              visualType: "toa_tc651m",
+              dx: -128,
+              dy: -74
+            },
+            {
+              model: "TOA Vertical Horn Array",
+              shortName: "TOA Line Array",
+              manufacturer: "TOA Corp.",
+              specs: "Tsunami line-array mast · 420–900 Hz",
+              category: "electronic",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 0.08,
+              coastDownSec: 0.14,
+              baseHz: 420,
+              secondHz: 630,
+              thirdHz: 840,
+              visualType: "toa_line_array",
+              dx: 128,
+              dy: 76
+            }
+          ]
+        },
+        {
+          id: "FRA",
+          name: "France",
+          code: "FRA",
+          sirenModel: "KM Europ 8-Port & ECN 2400",
+          cx: 480,
+          cy: 1260,
+          groundDark: "#253428",
+          groundLight: "#607c5b",
+          accent: "#38bdf8",
+          flag: ["#1d4ed8", "#f8fafc", "#dc2626"],
+          modes: ["Signal National", "Monthly Test", "All Clear"],
+          audioType: "fra",
+          towers: [
+            {
+              model: "KM Europ 8-Port (RNA)",
+              shortName: "KM Europ 8-Port",
+              manufacturer: "KM Europ",
+              specs: "8-port electromechanical · 380 Hz · 1.5s wind-up",
+              category: "mechanical",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 1.5,
+              coastDownSec: 6.8,
+              baseHz: 380,
+              secondHz: 760,
+              thirdHz: 190,
+              visualType: "km_europ_8port",
+              dx: -126,
+              dy: -74
+            },
+            {
+              model: "Hörmann ECN 2400 (SAIP)",
+              shortName: "ECN 2400 SAIP",
+              manufacturer: "Hörmann",
+              specs: "SAIP 4-horn electronic mast · 380–530 Hz",
+              category: "electronic",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 0.08,
+              coastDownSec: 0.14,
+              baseHz: 420,
+              secondHz: 525,
+              thirdHz: 840,
+              visualType: "hormann_ecn2400",
+              dx: 126,
+              dy: 76
+            }
+          ]
+        },
+        {
+          id: "DEU",
+          name: "Germany",
+          code: "DEU",
+          sirenModel: "Elektror E57 & Hörmann HLS 273",
+          cx: 1200,
+          cy: 1345,
+          groundDark: "#1f2e24",
+          groundLight: "#4f6d52",
+          accent: "#eab308",
+          flag: ["#18181b", "#dc2626", "#facc15"],
+          modes: ["Warnung", "Feueralarm", "Entwarnung"],
+          audioType: "deu",
+          towers: [
+            {
+              model: "Elektror / Hörmann E57",
+              shortName: "Elektror E57",
+              manufacturer: "Elektror / Hörmann",
+              specs: "9-port 5 kW motor · 420 Hz @ 2,800 RPM",
+              category: "mechanical",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 3.2,
+              coastDownSec: 6.2,
+              baseHz: 420,
+              secondHz: 210,
+              thirdHz: 840,
+              visualType: "elektror_e57",
+              dx: -135,
+              dy: 64
+            },
+            {
+              model: "Hörmann HLS 273",
+              shortName: "Hörmann HLS 273",
+              manufacturer: "Hörmann",
+              specs: "4-horn compressed air · 420 Hz · 120 dB(A)",
+              category: "pneumatic",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 0.35,
+              coastDownSec: 0.55,
+              baseHz: 420,
+              secondHz: 840,
+              thirdHz: 210,
+              visualType: "hormann_hls273",
+              dx: 135,
+              dy: -64
+            }
+          ]
+        },
+        {
+          id: "ISR",
+          name: "Israel",
+          code: "ISR",
+          sirenModel: "Hörmann ECN 3000 & ATI HPSS32",
+          cx: 1920,
+          cy: 1260,
+          groundDark: "#463c2a",
+          groundLight: "#b99e6f",
+          accent: "#ef4444",
+          flag: ["#1d4ed8", "#f8fafc", "#1d4ed8"],
+          modes: ["Red Alert", "Pulse Alert", "Test"],
+          audioType: "isr",
+          towers: [
+            {
+              model: "Hörmann ECN 3000 (Pikud HaOref)",
+              shortName: "ECN 3000",
+              manufacturer: "Hörmann",
+              specs: "Electronic 12-horn array · Azaka 400–780 Hz",
+              category: "electronic",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 0.08,
+              coastDownSec: 0.14,
+              baseHz: 400,
+              secondHz: 600,
+              thirdHz: 800,
+              visualType: "hormann_ecn3000",
+              dx: -126,
+              dy: 74
+            },
+            {
+              model: "ATI Systems HPSS32 (Tzeva Adom)",
+              shortName: "ATI HPSS32",
+              manufacturer: "ATI Systems",
+              specs: "4-disc omni speaker station · Red Alert warble",
+              category: "electronic",
+              rotates: false,
+              rotRpm: 0,
+              beamDeg: 360,
+              spinUpSec: 0.08,
+              coastDownSec: 0.14,
+              baseHz: 410,
+              secondHz: 615,
+              thirdHz: 820,
+              visualType: "ati_hpss32",
+              dx: 126,
+              dy: -74
+            }
+          ]
+        }
+      ];
+
+      const COUNTRY_BY_ID = Object.fromEntries(COUNTRIES.map((c) => [c.id, c]));
+
+      const EF_TIERS = [
+        { rating: "EF1", minScore: 0, speed: 270, funnelW: 34, suctionR: 84, damageR: 60, dps: 36, zoom: 1.0, lightningRate: 0 },
+        { rating: "EF2", minScore: 250, speed: 320, funnelW: 48, suctionR: 110, damageR: 76, dps: 48, zoom: 0.92, lightningRate: 0 },
+        { rating: "EF3", minScore: 650, speed: 370, funnelW: 66, suctionR: 142, damageR: 94, dps: 62, zoom: 0.84, lightningRate: 0.45 },
+        { rating: "EF4", minScore: 1200, speed: 420, funnelW: 86, suctionR: 178, damageR: 116, dps: 78, zoom: 0.76, lightningRate: 0.95 },
+        { rating: "EF5", minScore: 1900, speed: 475, funnelW: 110, suctionR: 225, damageR: 142, dps: 98, zoom: 0.68, lightningRate: 1.7 }
+      ];
+
+      function getTierIndex(score) {
+        let best = 0;
+        for (let i = 0; i < EF_TIERS.length; i++) {
+          if (score >= EF_TIERS[i].minScore) best = i;
+        }
+        return best;
+      }
+
+      // =========================================================================
+      // 2. PROCEDURAL WEB AUDIO ENGINE (NO AUTOPLAY; OUTDOOR ECHO + ROTOR INERTIA)
+      // =========================================================================
+      class SirenAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.compressor = null;
+          this.dryBus = null;
+          this.echoSend = null;
+          this.airNoiseBuffer = null;
+          this.shaperCurve = null;
+          this.muted = false;
+          this.volume = 0.65;
+          this.voices = new Map();
+          this.windNode = null;
+          this.windGain = null;
+          this.windFilter = null;
+          this.subOsc = null;
+          this.subGain = null;
+        }
+
+        ensureContext() {
+          if (this.ctx) {
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return true;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          try {
+            this.ctx = new AudioCtx();
+            this.compressor = this.ctx.createDynamicsCompressor();
+            this.compressor.threshold.value = -16;
+            this.compressor.ratio.value = 6;
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.muted ? 0 : this.volume;
+
+            this.dryBus = this.ctx.createGain();
+            this.dryBus.gain.value = 0.88;
+            this.dryBus.connect(this.compressor);
+
+            // Multi-tap outdoor canyon/urban echo reverb bus
+            this.echoSend = this.ctx.createGain();
+            this.echoSend.gain.value = 0.34;
+            const delay1 = this.ctx.createDelay(1.0);
+            delay1.delayTime.value = 0.145;
+            const delay2 = this.ctx.createDelay(1.0);
+            delay2.delayTime.value = 0.31;
+            const echoFilter = this.ctx.createBiquadFilter();
+            echoFilter.type = "lowpass";
+            echoFilter.frequency.value = 1100;
+            const echoFeedback = this.ctx.createGain();
+            echoFeedback.gain.value = 0.25;
+            const echoReturn = this.ctx.createGain();
+            echoReturn.gain.value = 0.52;
+
+            this.echoSend.connect(delay1);
+            delay1.connect(echoFilter);
+            echoFilter.connect(delay2);
+            delay2.connect(echoFeedback);
+            echoFeedback.connect(delay1);
+            echoFilter.connect(echoReturn);
+            delay2.connect(echoReturn);
+            echoReturn.connect(this.compressor);
+
+            this.compressor.connect(this.masterGain);
+            this.masterGain.connect(this.ctx.destination);
+
+            this.shaperCurve = this.makeSaturationCurve();
+            this.airNoiseBuffer = this.makeNoiseBuffer(2.0);
+            this.setupTornadoWind();
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return true;
+          } catch (_err) {
+            return false;
+          }
+        }
+
+        makeSaturationCurve() {
+          const n = 512;
+          const curve = new Float32Array(n);
+          for (let i = 0; i < n; i++) {
+            const x = (i * 2) / n - 1;
+            curve[i] = Math.tanh(x * 1.85);
+          }
+          return curve;
+        }
+
+        makeNoiseBuffer(seconds) {
+          const length = Math.floor(this.ctx.sampleRate * seconds);
+          const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let b0 = 0;
+          let b1 = 0;
+          let b2 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99765 * b0 + white * 0.099046;
+            b1 = 0.96300 * b1 + white * 0.2965164;
+            b2 = 0.57000 * b2 + white * 1.0526913;
+            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.14;
+          }
+          return buffer;
+        }
+
+        setupTornadoWind() {
+          if (!this.ctx || !this.compressor) return;
+          this.windNode = this.ctx.createBufferSource();
+          this.windNode.buffer = this.airNoiseBuffer;
+          this.windNode.loop = true;
+
+          this.windFilter = this.ctx.createBiquadFilter();
+          this.windFilter.type = "lowpass";
+          this.windFilter.frequency.value = 240;
+          this.windFilter.Q.value = 1.4;
+
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.value = 0;
+
+          this.windNode.connect(this.windFilter);
+          this.windFilter.connect(this.windGain);
+          this.windGain.connect(this.compressor);
+          this.windNode.start();
+
+          this.subOsc = this.ctx.createOscillator();
+          this.subOsc.type = "sine";
+          this.subOsc.frequency.value = 54;
+          this.subGain = this.ctx.createGain();
+          this.subGain.gain.value = 0;
+          this.subOsc.connect(this.subGain);
+          this.subGain.connect(this.compressor);
+          this.subOsc.start();
+        }
+
+        setMuted(muted) {
+          this.muted = muted;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(muted ? 0 : this.volume, this.ctx.currentTime, 0.04);
+          }
+        }
+
+        setVolume(val) {
+          this.volume = Math.max(0, Math.min(1, val));
+          if (this.masterGain && this.ctx && !this.muted) {
+            this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
+          }
+        }
+
+        createVoice(siren) {
+          if (!this.ctx || !this.dryBus || !this.echoSend) return null;
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const osc3 = this.ctx.createOscillator();
+          const g1 = this.ctx.createGain();
+          const g2 = this.ctx.createGain();
+          const g3 = this.ctx.createGain();
+
+          const shaper = this.ctx.createWaveShaper();
+          shaper.curve = this.shaperCurve;
+          shaper.oversample = "2x";
+
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          // Subtle blower / air-rush noise for mechanical & pneumatic realism
+          const airSrc = this.ctx.createBufferSource();
+          airSrc.buffer = this.airNoiseBuffer;
+          airSrc.loop = true;
+          const airFilter = this.ctx.createBiquadFilter();
+          airFilter.type = "bandpass";
+          airFilter.frequency.value = 1200;
+          airFilter.Q.value = 0.8;
+          const airGain = this.ctx.createGain();
+          airGain.gain.value = 0;
+
+          if (siren.category === "electronic") {
+            osc1.type = "triangle";
+            osc2.type = "sawtooth";
+            osc3.type = "sine";
+            g1.gain.value = 0.6;
+            g2.gain.value = 0.3;
+            g3.gain.value = 0.16;
+            filter.type = "bandpass";
+            filter.frequency.value = 980;
+            filter.Q.value = 1.1;
+          } else if (siren.category === "pneumatic") {
+            osc1.type = "sawtooth";
+            osc2.type = "square";
+            osc3.type = "triangle";
+            g1.gain.value = 0.56;
+            g2.gain.value = 0.28;
+            g3.gain.value = 0.24;
+            filter.type = "lowpass";
+            filter.frequency.value = 1350;
+            filter.Q.value = 1.6;
+          } else {
+            // Electromechanical rotor-stator horn
+            osc1.type = "sawtooth";
+            osc2.type = "sawtooth";
+            osc3.type = "triangle";
+            g1.gain.value = 0.52;
+            g2.gain.value = 0.42;
+            g3.gain.value = 0.22;
+            filter.type = "lowpass";
+            filter.frequency.value = 1280;
+            filter.Q.value = 1.8;
+          }
+
+          gain.gain.value = 0;
+          osc1.connect(g1);
+          osc2.connect(g2);
+          osc3.connect(g3);
+          g1.connect(shaper);
+          g2.connect(shaper);
+          g3.connect(shaper);
+          shaper.connect(filter);
+          filter.connect(gain);
+
+          airSrc.connect(airFilter);
+          airFilter.connect(airGain);
+          airGain.connect(this.dryBus);
+
+          gain.connect(this.dryBus);
+          gain.connect(this.echoSend);
+
+          osc1.start();
+          osc2.start();
+          osc3.start();
+          airSrc.start();
+
+          const voice = { osc1, osc2, osc3, filter, gain, airSrc, airFilter, airGain };
+          this.voices.set(siren.id, voice);
+          return voice;
+        }
+
+        stopVoice(sirenId) {
+          const voice = this.voices.get(sirenId);
+          if (!voice || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          voice.gain.gain.cancelScheduledValues(now);
+          voice.gain.gain.setTargetAtTime(0, now, 0.06);
+          voice.airGain.gain.setTargetAtTime(0, now, 0.06);
+          setTimeout(() => {
+            try {
+              voice.osc1.stop();
+              voice.osc2.stop();
+              voice.osc3.stop();
+              voice.airSrc.stop();
+              voice.osc1.disconnect();
+              voice.osc2.disconnect();
+              voice.osc3.disconnect();
+              voice.airSrc.disconnect();
+              voice.gain.disconnect();
+              voice.airGain.disconnect();
+            } catch (_e) {}
+          }, 260);
+          this.voices.delete(sirenId);
+        }
+
+        playDestructionEffect() {
+          if (!this.ctx || !this.compressor || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(52, now + 0.55);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.connect(gain);
+          gain.connect(this.compressor);
+          osc.start(now);
+          osc.stop(now + 0.62);
+        }
+
+        playThunder() {
+          if (!this.ctx || !this.compressor || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(115, now);
+          osc.frequency.exponentialRampToValueAtTime(32, now + 0.75);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+          osc.connect(gain);
+          gain.connect(this.compressor);
+          osc.start(now);
+          osc.stop(now + 0.82);
+        }
+
+        getMotorDriveTarget(siren, t) {
+          if (!siren.active || siren.destroyed) return 0;
+          const c = COUNTRY_BY_ID[siren.countryId];
+          const mode = siren.mode;
+          const lt = t + siren.phaseOffset;
+
+          if (c.audioType === "usa") {
+            if (mode === "Alert") return 1.0;
+            if (mode === "Wail") return 0.58 + 0.42 * (0.5 - 0.5 * Math.cos((lt / 4.6) * Math.PI * 2));
+            return Math.floor(lt * 1.65) % 2 === 0 ? 1.0 : 0.74;
+          }
+          if (c.audioType === "uk") {
+            if (mode === "All Clear") return 0.96;
+            if (mode === "Flood Alert") return (lt % 2.6) < 1.55 ? 0.96 : 0.34;
+            // Air Raid Wail cycles motor drive down and back up
+            return (lt % 6.2) < 3.1 ? 1.0 : 0.25;
+          }
+          if (c.audioType === "deu") {
+            if (mode === "Entwarnung") return 0.98;
+            if (mode === "Feueralarm") {
+              const ph = lt % 5.4;
+              const on = ph < 1.35 || (ph > 1.9 && ph < 3.25) || (ph > 3.8 && ph < 5.15);
+              return on ? 1.0 : 0.08;
+            }
+            // Warnung: alternating on/off power cycle causing authentic E57 rise & fall
+            return (lt % 5.8) < 2.9 ? 1.0 : 0.22;
+          }
+          if (c.audioType === "fra") {
+            if (mode === "Monthly Test" || mode === "All Clear") return 0.96;
+            // Signal National 3-phase climb/hold/drop cycle
+            const ph = (lt % 6.4) / 6.4;
+            if (ph < 0.55) return 1.0;
+            if (ph < 0.85) return 0.28;
+            return 0.05;
+          }
+          return 1.0;
+        }
+
+        computeSirenFrequencies(siren, t) {
+          const c = COUNTRY_BY_ID[siren.countryId];
+          const lt = t + siren.phaseOffset;
+          const mode = siren.mode;
+
+          // Mechanical & pneumatic sirens map directly from physical rotor RPM
+          if (siren.category !== "electronic") {
+            const rpm = Math.max(0.01, siren.rpm);
+            let f1 = siren.baseHz * rpm;
+            let f2 = siren.secondHz * rpm;
+            let f3 = siren.thirdHz * rpm;
+
+            // Federal Signal 2001-130 Wail modulates pitch when active
+            if (siren.visualType === "fedsig_2001_130" && siren.active) {
+              if (mode === "Wail") {
+                const w = 0.5 - 0.5 * Math.cos((lt / 5.0) * Math.PI * 2);
+                f1 = (470 + w * 320) * rpm;
+                f2 = f1 * 0.5;
+                f3 = f1 * 2.0;
+              } else if (mode === "Hi-Lo") {
+                const hi = Math.floor(lt * 1.55) % 2 === 0;
+                f1 = (hi ? 790 : 540) * rpm;
+                f2 = f1 * 0.5;
+                f3 = f1 * 2.0;
+              }
+            }
+            const amp = Math.min(0.26, 0.03 + 0.23 * Math.pow(rpm, 0.85));
+            return { f1, f2, f3, amp };
+          }
+
+          // Electronic sirens (Japan TOA, France ECN 2400, Israel ECN 3000 & ATI HPSS32)
+          let f1 = siren.baseHz;
+          let f2 = siren.secondHz;
+          let f3 = siren.thirdHz;
+          let amp = 0.23;
+
+          if (c.audioType === "jpn") {
+            if (mode === "Chime Test") {
+              const notes = [523.25, 659.25, 783.99, 1046.5];
+              const idx = Math.floor((lt * 1.6) % 5);
+              if (idx < 4) {
+                f1 = notes[idx];
+                f2 = f1 * 1.5;
+                f3 = f1 * 2.0;
+                amp = 0.22;
+              } else {
+                amp = 0.01;
+              }
+            } else if (mode === "Tsunami Wail") {
+              const ph = (lt % 3.6) / 3.6;
+              f1 = ph < 0.72 ? 420 + (ph / 0.72) * 480 : 900;
+              f2 = f1 * 1.25;
+              f3 = f1 * 1.5;
+              amp = ph < 0.88 ? 0.23 : 0.03;
+            } else {
+              // J-Alert civil protection chime + ascending alert
+              const ph = (lt % 2.8) / 2.8;
+              if (ph < 0.24) {
+                f1 = 587;
+                f2 = 880;
+                f3 = 1174;
+                amp = 0.23;
+              } else if (ph < 0.48) {
+                f1 = 784;
+                f2 = 1046;
+                f3 = 1568;
+                amp = 0.24;
+              } else {
+                const s = (ph - 0.48) / 0.52;
+                f1 = 520 + s * 460;
+                f2 = f1 * 1.12;
+                f3 = f1 * 1.5;
+                amp = 0.24;
+              }
+            }
+          } else if (c.audioType === "fra") {
+            if (mode === "All Clear") {
+              f1 = 435;
+              f2 = 545;
+              f3 = 870;
+              amp = 0.19;
+            } else {
+              const ph = (lt % 6.4) / 6.4;
+              if (ph < 0.25) {
+                f1 = 340 + (ph / 0.25) * 190;
+              } else if (ph < 0.62) {
+                f1 = 530;
+              } else if (ph < 0.88) {
+                f1 = 530 - ((ph - 0.62) / 0.26) * 190;
+              } else {
+                f1 = 340;
+                amp = 0.02;
+              }
+              f2 = f1 * 1.25;
+              f3 = f1 * 2.0;
+            }
+          } else {
+            // isr: ECN 3000 & ATI HPSS32 Azaka / Red Alert
+            if (mode === "Test") {
+              f1 = 520;
+              f2 = 780;
+              f3 = 1040;
+              amp = 0.16;
+            } else if (mode === "Pulse Alert") {
+              const on = (lt * 2.4) % 1 < 0.55;
+              f1 = on ? 720 : 405;
+              f2 = f1 * 1.498;
+              f3 = f1 * 2.0;
+              amp = on ? 0.24 : 0.03;
+            } else {
+              const ph = (lt % 3.6) / 3.6;
+              const tri = ph < 0.48 ? ph / 0.48 : (1 - ph) / 0.52;
+              f1 = 395 + tri * 410;
+              f2 = f1 * 1.498;
+              f3 = f1 * 2.0;
+              amp = 0.24;
+            }
+          }
+
+          return { f1, f2, f3, amp: amp * siren.rpm };
+        }
+
+        update(sirens, playerX, playerY, tornadoActive, efIndex, surging, simTime) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Update Tornado Wind Roar
+          if (this.windGain && this.windFilter && this.subGain && this.subOsc) {
+            if (tornadoActive) {
+              const level = (efIndex + 1) / 5;
+              const surgeBoost = surging ? 1.35 : 1.0;
+              this.windGain.gain.setTargetAtTime(Math.min(0.45, (0.14 + level * 0.22) * surgeBoost), now, 0.08);
+              this.windFilter.frequency.setTargetAtTime(190 + level * 360 * surgeBoost, now, 0.08);
+              this.subGain.gain.setTargetAtTime(Math.min(0.24, (0.06 + level * 0.12) * surgeBoost), now, 0.08);
+              this.subOsc.frequency.setTargetAtTime(46 + level * 22 + (surging ? 10 : 0), now, 0.08);
+            } else {
+              this.windGain.gain.setTargetAtTime(0, now, 0.08);
+              this.subGain.gain.setTargetAtTime(0, now, 0.08);
+            }
+          }
+
+          // Update Active & Coasting Siren Voices
+          for (const siren of sirens) {
+            const shouldSound = !siren.destroyed && (siren.active || siren.rpm > 0.02);
+            if (shouldSound) {
+              let voice = this.voices.get(siren.id);
+              if (!voice) {
+                voice = this.createVoice(siren);
+              }
+              if (!voice) continue;
+
+              const sig = this.computeSirenFrequencies(siren, simTime);
+              const hpRatio = Math.max(0, siren.hp / siren.maxHp);
+              const damageSag = 0.44 + 0.56 * hpRatio;
+              const flutter = hpRatio < 0.7 ? (Math.sin(simTime * 27) * (1 - hpRatio) * 28) : 0;
+
+              const dist = Math.hypot(siren.x - playerX, siren.y - playerY);
+              const spatial = Math.max(0.26, 1 - dist / 1450);
+              const beam = siren.rotates ? siren.beamFactor : 1.0;
+
+              voice.osc1.frequency.setTargetAtTime(Math.max(35, sig.f1 * damageSag + flutter), now, 0.03);
+              voice.osc2.frequency.setTargetAtTime(Math.max(35, sig.f2 * damageSag + flutter * 0.6), now, 0.03);
+              voice.osc3.frequency.setTargetAtTime(Math.max(35, sig.f3 * damageSag), now, 0.03);
+              voice.filter.frequency.setTargetAtTime(Math.max(200, sig.f1 * (1.5 + beam * 1.4) * damageSag), now, 0.04);
+              voice.gain.gain.setTargetAtTime(sig.amp * spatial * beam * 0.52, now, 0.04);
+              voice.airGain.gain.setTargetAtTime(
+                siren.category === "electronic" ? 0 : Math.min(0.055, siren.rpm * spatial * beam * 0.045),
+                now,
+                0.05
+              );
+            } else if (this.voices.has(siren.id)) {
+              this.stopVoice(siren.id);
+            }
+          }
+        }
+      }
+
+      const audio = new SirenAudioEngine();
+
+      // =========================================================================
+      // 3. GAME STATE & WORLD GENERATION
+      // =========================================================================
+      const state = {
+        simTime: 0,
+        tornadoActive: false,
+        surging: false,
+        score: 0,
+        sirensDestroyed: 0,
+        efIndex: 0,
+        lightningFlash: 0,
+        shakeTime: 0,
+        shakePower: 0,
+        startTime: performance.now(),
+        victoryShown: false,
+        player: {
+          x: PLAZA_X,
+          y: PLAZA_Y + 70,
+          vx: 0,
+          vy: 0,
+          angle: 0
+        },
+        camera: {
+          x: PLAZA_X,
+          y: PLAZA_Y + 70,
+          yaw: 0,
+          pitch: 0.48,
+          dist: 340,
+          targetYaw: 0,
+          targetPitch: 0.48,
+          targetDist: 340,
+          preset: "follow",
+          zoom: 1.0
+        },
+        pointerTarget: null,
+        sirens: [],
+        props: [],
+        waves: [],
+        debris: [],
+        scourTrail: [],
+        keys: new Set(),
+        lastAlertAnnounced: 0,
+        themeIsLight: document.documentElement.classList.contains("light")
+      };
+
+      const CAMERA_PRESETS = [
+        { id: "follow", label: "Follow", pitch: 0.48, dist: 340 },
+        { id: "storm", label: "Storm", pitch: 0.26, dist: 280 },
+        { id: "aerial", label: "Aerial", pitch: 0.94, dist: 540 }
+      ];
+
+      const motionMedia = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+      let prefersReducedMotion = Boolean(motionMedia && motionMedia.matches);
+      if (motionMedia && motionMedia.addEventListener) {
+        motionMedia.addEventListener("change", (e) => {
+          prefersReducedMotion = e.matches;
+        });
+      }
+      let isRenderingPaused = false;
+
+      function buildWorldEntities() {
+        state.sirens = [];
+        state.props = [];
+        state.waves = [];
+        state.debris = [];
+        state.scourTrail = [];
+        state.sirensDestroyed = 0;
+        state.victoryShown = false;
+        state.startTime = performance.now();
+
+        let sirenNum = 0;
+        for (const c of COUNTRIES) {
+          c.towers.forEach((tower, idx) => {
+            sirenNum += 1;
+            state.sirens.push({
+              id: `${c.id}_${idx + 1}`,
+              countryId: c.id,
+              index: idx + 1,
+              model: tower.model,
+              shortName: tower.shortName,
+              manufacturer: tower.manufacturer,
+              specs: tower.specs,
+              category: tower.category,
+              rotates: tower.rotates,
+              rotRpm: tower.rotRpm,
+              beamDeg: tower.beamDeg,
+              spinUpSec: tower.spinUpSec,
+              coastDownSec: tower.coastDownSec,
+              baseHz: tower.baseHz,
+              secondHz: tower.secondHz,
+              thirdHz: tower.thirdHz,
+              visualType: tower.visualType,
+              x: c.cx + tower.dx,
+              y: c.cy + tower.dy,
+              hp: 100,
+              maxHp: 100,
+              active: false,
+              destroyed: false,
+              mode: c.modes[0],
+              rpm: 0,
+              currentHz: 0,
+              beamFactor: 1,
+              rotorAngle: idx * 1.4,
+              waveTimer: 0,
+              phaseOffset: sirenNum * 0.14
+            });
+          });
+
+          // Country-distinct destructible buildings & trees
+          const propLayouts = [
+            { dx: -52, dy: 98, kind: "building", w: 42, h: 32 },
+            { dx: 54, dy: -98, kind: "building", w: 38, h: 34 },
+            { dx: 0, dy: 128, kind: "landmark", w: 32, h: 38 },
+            { dx: -52, dy: -112, kind: "tree", w: 22, h: 22 },
+            { dx: 64, dy: 112, kind: "tree", w: 24, h: 24 },
+            { dx: -168, dy: 8, kind: "tree", w: 20, h: 20 }
+          ];
+          propLayouts.forEach((p, idx) => {
+            state.props.push({
+              id: `${c.id}_P${idx}`,
+              countryId: c.id,
+              x: c.cx + p.dx,
+              y: c.cy + p.dy,
+              w: p.w,
+              h: p.h,
+              kind: p.kind,
+              destroyed: false
+            });
+          });
+        }
+      }
+
+      buildWorldEntities();
+
+      // =========================================================================
+      // 4. DOM REFERENCES & ACCESSIBLE MODAL / DRAWER WIRING
+      // =========================================================================
+      const stageWrap = document.getElementById("stage-wrap");
+      const glCanvas = document.getElementById("gl-canvas");
+      const canvas = document.getElementById("world-canvas");
+      const ctx = canvas.getContext("2d");
+      const countryListEl = document.getElementById("country-list");
+      const liveAnnouncer = document.getElementById("live-announcer");
+      const alertToast = document.getElementById("alert-toast");
+      const alertTitle = document.getElementById("alert-title");
+      const alertBody = document.getElementById("alert-body");
+      const alertDot = document.getElementById("alert-dot");
+
+      const tornadoBtn = document.getElementById("tornado-btn");
+      const surgeBtn = document.getElementById("surge-btn");
+      const interactBtn = document.getElementById("interact-btn");
+      const camBtn = document.getElementById("cam-btn");
+      const rebuildBtn = document.getElementById("rebuild-btn");
+      const activateAllBtn = document.getElementById("activate-all-btn");
+      const silenceAllBtn = document.getElementById("silence-all-btn");
+      const muteBtn = document.getElementById("mute-btn");
+      const volumeSlider = document.getElementById("volume-slider");
+
+      const dispatchAside = document.getElementById("dispatch-aside");
+      const drawerToggleBtn = document.getElementById("drawer-toggle-btn");
+      const drawerCloseBtn = document.getElementById("drawer-close-btn");
+
+      const helpDialog = document.getElementById("help-dialog");
+      const victoryDialog = document.getElementById("victory-dialog");
+      const helpBtn = document.getElementById("help-btn");
+
+      // Invoker command fallback if browser lacks commandfor
+      if (!("commandForElement" in HTMLButtonElement.prototype)) {
+        helpBtn.addEventListener("click", () => helpDialog.showModal());
+      }
+
+      // Light-dismiss fallback for browsers lacking <dialog closedby="any">
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const isOutside = (e, dlg) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const dlg of [helpDialog, victoryDialog]) {
+          let pressedOut = false;
+          dlg.addEventListener("pointerdown", (e) => { pressedOut = isOutside(e, dlg); });
+          dlg.addEventListener("pointerup", (e) => { if (pressedOut && isOutside(e, dlg)) dlg.close(); });
+        }
+      }
+
+      for (const dlg of [helpDialog, victoryDialog]) {
+        dlg.addEventListener("close", () => {
+          const rv = dlg.returnValue;
+          dlg.returnValue = "";
+          if (dlg === victoryDialog && rv === "rebuild") {
+            rebuildWorld();
+          }
+        });
+      }
+
+      // Mobile drawer handling
+      function setDrawerOpen(open) {
+        drawerToggleBtn.setAttribute("aria-expanded", String(open));
+        if (open) {
+          dispatchAside.classList.remove("translate-x-full");
+          dispatchAside.classList.add("translate-x-0");
+        } else {
+          dispatchAside.classList.add("translate-x-full");
+          dispatchAside.classList.remove("translate-x-0");
+        }
+      }
+      drawerToggleBtn.addEventListener("click", () => {
+        const expanded = drawerToggleBtn.getAttribute("aria-expanded") === "true";
+        setDrawerOpen(!expanded);
+      });
+      drawerCloseBtn.addEventListener("click", () => setDrawerOpen(false));
+
+      let toastTimer = null;
+      function showAlert(title, message, colorHex = "#f59e0b", announce = true) {
+        alertTitle.textContent = title;
+        alertBody.textContent = message;
+        alertDot.style.backgroundColor = colorHex;
+        alertToast.classList.remove("opacity-0");
+        alertToast.classList.add("opacity-100");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          alertToast.classList.remove("opacity-100");
+          alertToast.classList.add("opacity-0");
+        }, 3600);
+
+        const now = performance.now();
+        if (announce && now - state.lastAlertAnnounced > 850) {
+          state.lastAlertAnnounced = now;
+          liveAnnouncer.textContent = `${title}: ${message}`;
+        }
+      }
+
+      // Official 3:2 country flag renderers (SVG for dispatch cards, Canvas for map flagpoles)
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function createCountryFlagSvg(countryId) {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 30 20",
+          width: 33,
+          height: 22,
+          "aria-hidden": "true",
+          class: "block w-full h-full",
+        });
+
+        if (countryId === "USA") {
+          svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 30, height: 20, fill: "#FFFFFF" }));
+          const stripeH = 20 / 13;
+          for (let i = 0; i < 13; i += 2) {
+            svg.appendChild(
+              svgEl("rect", { x: 0, y: i * stripeH, width: 30, height: stripeH, fill: "#B22234" })
+            );
+          }
+          const cantonW = 12;
+          const cantonH = 7 * stripeH;
+          svg.appendChild(svgEl("rect", { x: 0, y: 0, width: cantonW, height: cantonH, fill: "#3C3B6E" }));
+          for (let r = 0; r < 9; r++) {
+            const count = r % 2 === 0 ? 6 : 5;
+            const cy = ((r + 1) / 10) * cantonH;
+            for (let c = 0; c < count; c++) {
+              const offset = r % 2 === 0 ? 1 : 2;
+              const cx = ((c * 2 + offset) / 12) * cantonW;
+              svg.appendChild(svgEl("circle", { cx, cy, r: 0.42, fill: "#FFFFFF" }));
+            }
+          }
+        } else if (countryId === "UK") {
+          const clip = svgEl("clipPath", { id: "uk-flag-clip" });
+          clip.appendChild(svgEl("rect", { x: 0, y: 0, width: 30, height: 20 }));
+          const defs = svgEl("defs");
+          defs.appendChild(clip);
+          svg.appendChild(defs);
+
+          const g = svgEl("g", { "clip-path": "url(#uk-flag-clip)" });
+          g.appendChild(svgEl("rect", { x: 0, y: 0, width: 30, height: 20, fill: "#012169" }));
+          g.appendChild(svgEl("line", { x1: 0, y1: 0, x2: 30, y2: 20, stroke: "#FFFFFF", "stroke-width": 3.6 }));
+          g.appendChild(svgEl("line", { x1: 30, y1: 0, x2: 0, y2: 20, stroke: "#FFFFFF", "stroke-width": 3.6 }));
+          g.appendChild(svgEl("polygon", { points: "0,0 0,1.4 15,11.4 15,10", fill: "#C8102E" }));
+          g.appendChild(svgEl("polygon", { points: "30,20 30,18.6 15,8.6 15,10", fill: "#C8102E" }));
+          g.appendChild(svgEl("polygon", { points: "27.9,0 30,0 15,10 15,8.6", fill: "#C8102E" }));
+          g.appendChild(svgEl("polygon", { points: "2.1,20 0,20 15,10 15,11.4", fill: "#C8102E" }));
+          g.appendChild(svgEl("rect", { x: 11.5, y: 0, width: 7, height: 20, fill: "#FFFFFF" }));
+          g.appendChild(svgEl("rect", { x: 0, y: 6.5, width: 30, height: 7, fill: "#FFFFFF" }));
+          g.appendChild(svgEl("rect", { x: 13, y: 0, width: 4, height: 20, fill: "#C8102E" }));
+          g.appendChild(svgEl("rect", { x: 0, y: 8, width: 30, height: 4, fill: "#C8102E" }));
+          svg.appendChild(g);
+        } else if (countryId === "JPN") {
+          svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 30, height: 20, fill: "#FFFFFF" }));
+          svg.appendChild(svgEl("circle", { cx: 15, cy: 10, r: 6, fill: "#BC002D" }));
+        } else if (countryId === "FRA") {
+          svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 10, height: 20, fill: "#002395" }));
+          svg.appendChild(svgEl("rect", { x: 10, y: 0, width: 10, height: 20, fill: "#FFFFFF" }));
+          svg.appendChild(svgEl("rect", { x: 20, y: 0, width: 10, height: 20, fill: "#ED2939" }));
+        } else if (countryId === "DEU") {
+          const h3 = 20 / 3;
+          svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 30, height: h3 + 0.1, fill: "#000000" }));
+          svg.appendChild(svgEl("rect", { x: 0, y: h3, width: 30, height: h3 + 0.1, fill: "#DD0000" }));
+          svg.appendChild(svgEl("rect", { x: 0, y: h3 * 2, width: 30, height: h3, fill: "#FFCE00" }));
+        } else if (countryId === "ISR") {
+          svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 30, height: 20, fill: "#FFFFFF" }));
+          svg.appendChild(svgEl("rect", { x: 0, y: 2, width: 30, height: 2.8, fill: "#0038B8" }));
+          svg.appendChild(svgEl("rect", { x: 0, y: 15.2, width: 30, height: 2.8, fill: "#0038B8" }));
+          svg.appendChild(
+            svgEl("polygon", {
+              points: "15,6 18.46,12 11.54,12",
+              fill: "none",
+              stroke: "#0038B8",
+              "stroke-width": 0.95,
+              "stroke-linejoin": "miter",
+            })
+          );
+          svg.appendChild(
+            svgEl("polygon", {
+              points: "15,14 18.46,8 11.54,8",
+              fill: "none",
+              stroke: "#0038B8",
+              "stroke-width": 0.95,
+              "stroke-linejoin": "miter",
+            })
+          );
+        }
+
+        return svg;
+      }
+
+      function drawCountryFlag(ctx, countryId, x, y, w, h) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        if (countryId === "USA") {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(x, y, w, h);
+          const sh = h / 13;
+          ctx.fillStyle = "#B22234";
+          for (let i = 0; i < 13; i += 2) {
+            ctx.fillRect(x, y + i * sh, w, sh + 0.3);
+          }
+          const cw = w * 0.4;
+          const ch = 7 * sh;
+          ctx.fillStyle = "#3C3B6E";
+          ctx.fillRect(x, y, cw, ch);
+          ctx.fillStyle = "#FFFFFF";
+          const rDot = Math.max(0.75, w * 0.014);
+          for (let r = 0; r < 9; r++) {
+            const count = r % 2 === 0 ? 6 : 5;
+            const cy = y + ((r + 1) / 10) * ch;
+            for (let c = 0; c < count; c++) {
+              const offset = r % 2 === 0 ? 1 : 2;
+              const cx = x + ((c * 2 + offset) / 12) * cw;
+              ctx.beginPath();
+              ctx.arc(cx, cy, rDot, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (countryId === "UK") {
+          ctx.fillStyle = "#012169";
+          ctx.fillRect(x, y, w, h);
+          const sx = w / 30;
+          const sy = h / 20;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = h * 0.18;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + w, y + h);
+          ctx.moveTo(x + w, y);
+          ctx.lineTo(x, y + h);
+          ctx.stroke();
+
+          ctx.fillStyle = "#C8102E";
+          const redPolys = [
+            [[0, 0], [0, 1.4], [15, 11.4], [15, 10]],
+            [[30, 20], [30, 18.6], [15, 8.6], [15, 10]],
+            [[27.9, 0], [30, 0], [15, 10], [15, 8.6]],
+            [[2.1, 20], [0, 20], [15, 10], [15, 11.4]],
+          ];
+          for (const poly of redPolys) {
+            ctx.beginPath();
+            poly.forEach(([px, py], idx) => {
+              if (idx === 0) ctx.moveTo(x + px * sx, y + py * sy);
+              else ctx.lineTo(x + px * sx, y + py * sy);
+            });
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(x + (11.5 * w) / 30, y, (7 * w) / 30, h);
+          ctx.fillRect(x, y + (6.5 * h) / 20, w, (7 * h) / 20);
+          ctx.fillStyle = "#C8102E";
+          ctx.fillRect(x + (13 * w) / 30, y, (4 * w) / 30, h);
+          ctx.fillRect(x, y + (8 * h) / 20, w, (4 * h) / 20);
+        } else if (countryId === "JPN") {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = "#BC002D";
+          ctx.beginPath();
+          ctx.arc(x + w * 0.5, y + h * 0.5, h * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (countryId === "FRA") {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = "#002395";
+          ctx.fillRect(x, y, w / 3 + 0.5, h);
+          ctx.fillStyle = "#ED2939";
+          ctx.fillRect(x + (w * 2) / 3 - 0.5, y, w / 3 + 0.5, h);
+        } else if (countryId === "DEU") {
+          const h3 = h / 3;
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(x, y, w, h3 + 0.4);
+          ctx.fillStyle = "#DD0000";
+          ctx.fillRect(x, y + h3, w, h3 + 0.4);
+          ctx.fillStyle = "#FFCE00";
+          ctx.fillRect(x, y + h3 * 2, w, h3);
+        } else if (countryId === "ISR") {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = "#0038B8";
+          ctx.fillRect(x, y + h * 0.1, w, h * 0.14);
+          ctx.fillRect(x, y + h * 0.76, w, h * 0.14);
+
+          const cx = x + w * 0.5;
+          const cy = y + h * 0.5;
+          const rStar = h * 0.2;
+          const dx = rStar * 0.8660254;
+          const dy = rStar * 0.5;
+          ctx.strokeStyle = "#0038B8";
+          ctx.lineWidth = Math.max(1.2, h * 0.052);
+          ctx.lineJoin = "miter";
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - rStar);
+          ctx.lineTo(cx + dx, cy + dy);
+          ctx.lineTo(cx - dx, cy + dy);
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + rStar);
+          ctx.lineTo(cx + dx, cy - dy);
+          ctx.lineTo(cx - dx, cy - dy);
+          ctx.closePath();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, w, h);
+      }
+
+      // Build Country Dispatch Cards
+      const countryCardRefs = new Map();
+      function renderDispatchList() {
+        countryListEl.innerHTML = "";
+        for (const c of COUNTRIES) {
+          const card = document.createElement("article");
+          card.className = "surface-elevated border rounded-lg p-2.5 space-y-2";
+
+          const topRow = document.createElement("div");
+          topRow.className = "flex items-start justify-between gap-2";
+
+          const titleWrap = document.createElement("div");
+          titleWrap.className = "flex items-center gap-2 min-w-0";
+
+          const flagBox = document.createElement("div");
+          flagBox.className = "rounded-[3px] overflow-hidden shrink-0 border border-black/25 shadow-sm";
+          flagBox.style.width = "33px";
+          flagBox.style.height = "22px";
+          flagBox.setAttribute("aria-hidden", "true");
+          flagBox.appendChild(createCountryFlagSvg(c.id));
+
+          const names = document.createElement("div");
+          names.className = "min-w-0";
+          const h3 = document.createElement("h3");
+          h3.className = "text-xs font-bold truncate";
+          h3.textContent = `${c.name} (${c.code})`;
+          const modelP = document.createElement("p");
+          modelP.className = "text-xs text-muted truncate";
+          modelP.textContent = c.sirenModel;
+          names.append(h3, modelP);
+          titleWrap.append(flagBox, names);
+
+          // Signal visualizer bars
+          const meters = document.createElement("div");
+          meters.className = "flex items-end gap-0.5 h-4 shrink-0 pt-0.5";
+          meters.setAttribute("aria-hidden", "true");
+          const bars = [];
+          for (let i = 0; i < 4; i++) {
+            const bar = document.createElement("span");
+            bar.className = "w-1 rounded-t-sm meter-bar";
+            bar.style.height = "3px";
+            bar.style.backgroundColor = "#64748b";
+            meters.appendChild(bar);
+            bars.push(bar);
+          }
+
+          topRow.append(titleWrap, meters);
+
+          const statusLine = document.createElement("div");
+          statusLine.className = "flex items-center justify-between text-xs";
+          const statusBadge = document.createElement("span");
+          statusBadge.className = "font-mono font-semibold text-emerald-400";
+          statusBadge.textContent = "2/2 INTACT · STANDBY";
+
+          const goBtn = document.createElement("button");
+          goBtn.type = "button";
+          goBtn.className = "text-xs font-semibold underline text-[var(--link)] px-1.5 py-0.5 rounded";
+          goBtn.textContent = "Jump Here";
+          goBtn.addEventListener("click", () => {
+            audio.ensureContext();
+            state.player.x = c.cx;
+            state.player.y = c.cy + 62;
+            state.pointerTarget = null;
+            if (window.innerWidth < 768) setDrawerOpen(false);
+            showAlert(`MOVED TO ${c.code}`, `Positioned near ${c.name} siren zone.`, c.accent, false);
+          });
+          statusLine.append(statusBadge, goBtn);
+
+          // Individual real siren model toggle buttons (#1 and #2)
+          const towerRow = document.createElement("div");
+          towerRow.className = "grid grid-cols-2 gap-1.5";
+          const towerBtns = c.towers.map((t, idx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.setAttribute("aria-pressed", "false");
+            b.className = "surface-card border rounded px-2 py-1 text-left text-xs truncate hover:opacity-90";
+            b.textContent = `#${idx + 1} ${t.shortName}`;
+            b.title = `${t.model} — ${t.specs}`;
+            b.addEventListener("click", () => {
+              audio.ensureContext();
+              toggleSingleSiren(`${c.id}_${idx + 1}`);
+            });
+            towerRow.appendChild(b);
+            return b;
+          });
+
+          const telemetryLine = document.createElement("div");
+          telemetryLine.className = "text-xs font-mono text-muted truncate";
+          telemetryLine.textContent = "Motor: 0% · 0 Hz";
+
+          const ctrlRow = document.createElement("div");
+          ctrlRow.className = "flex items-center gap-1.5";
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.setAttribute("aria-pressed", "false");
+          toggleBtn.className = "flex-1 text-xs font-bold py-1.5 px-2.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white transition-colors";
+          toggleBtn.textContent = "Activate Both";
+          toggleBtn.addEventListener("click", () => {
+            audio.ensureContext();
+            toggleCountrySirens(c.id);
+          });
+
+          const modeSelect = document.createElement("select");
+          modeSelect.id = `mode-${c.id}`;
+          modeSelect.name = `mode-${c.id}`;
+          modeSelect.setAttribute("aria-label", `${c.name} siren mode`);
+          modeSelect.className = "surface-card border text-xs rounded-md px-2 py-1.5 max-w-[128px]";
+          for (const m of c.modes) {
+            const opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m;
+            modeSelect.appendChild(opt);
+          }
+          modeSelect.addEventListener("change", () => {
+            audio.ensureContext();
+            setCountryMode(c.id, modeSelect.value);
+          });
+
+          ctrlRow.append(toggleBtn, modeSelect);
+          card.append(topRow, statusLine, towerRow, telemetryLine, ctrlRow);
+          countryListEl.appendChild(card);
+
+          countryCardRefs.set(c.id, { statusBadge, toggleBtn, modeSelect, bars, towerBtns, telemetryLine });
+        }
+      }
+
+      renderDispatchList();
+
+      // =========================================================================
+      // 5. GAME ACTIONS (SIREN DISPATCH, TORNADO MORPH, REBUILD)
+      // =========================================================================
+      function toggleSingleSiren(sirenId) {
+        const s = state.sirens.find((entry) => entry.id === sirenId);
+        if (!s || s.destroyed) return;
+        const c = COUNTRY_BY_ID[s.countryId];
+        s.active = !s.active;
+        showAlert(
+          `${c.code} #${s.index} ${s.active ? "SOUNDING" : "COASTING DOWN"}`,
+          `${s.model} (${s.mode})`,
+          c.accent
+        );
+        syncHud();
+      }
+
+      function toggleCountrySirens(countryId) {
+        const country = COUNTRY_BY_ID[countryId];
+        const group = state.sirens.filter((s) => s.countryId === countryId && !s.destroyed);
+        if (group.length === 0) {
+          showAlert(`${country.code} OFFLINE`, `All ${country.name} sirens are destroyed!`, "#ef4444");
+          return;
+        }
+        const anyActive = group.some((s) => s.active);
+        const nextActive = !anyActive;
+        for (const s of group) {
+          s.active = nextActive;
+        }
+        showAlert(
+          `${country.code} ${nextActive ? "SIRENS ACTIVE" : "SILENCED"}`,
+          `${country.sirenModel} (${group[0].mode})`,
+          country.accent
+        );
+        syncHud();
+      }
+
+      function setCountryMode(countryId, mode) {
+        const country = COUNTRY_BY_ID[countryId];
+        for (const s of state.sirens) {
+          if (s.countryId === countryId) {
+            s.mode = mode;
+          }
+        }
+        showAlert(`${country.code} MODE`, `Switched to ${mode}`, country.accent, false);
+      }
+
+      function activateAllSirens() {
+        audio.ensureContext();
+        let count = 0;
+        for (const s of state.sirens) {
+          if (!s.destroyed) {
+            s.active = true;
+            count += 1;
+          }
+        }
+        if (count > 0) {
+          showAlert("GLOBAL EMERGENCY", `Activated all ${count} intact country sirens!`, "#ef4444");
+        } else {
+          showAlert("NO INTACT SIRENS", "Click Rebuild World to restore sirens.", "#94a3b8");
+        }
+        syncHud();
+      }
+
+      function silenceAllSirens() {
+        audio.ensureContext();
+        for (const s of state.sirens) {
+          s.active = false;
+        }
+        showAlert("GLOBAL STAND DOWN", "All active sirens winding down.", "#22c55e");
+        syncHud();
+      }
+
+      function toggleNearestSiren() {
+        audio.ensureContext();
+        let best = null;
+        let bestDist = 145;
+        for (const s of state.sirens) {
+          if (s.destroyed) continue;
+          const d = Math.hypot(s.x - state.player.x, s.y - state.player.y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = s;
+          }
+        }
+        if (!best) {
+          showAlert("NO SIREN IN RANGE", "Walk near a siren tower or use the Global Dispatch panel.", "#94a3b8", false);
+          return;
+        }
+        toggleSingleSiren(best.id);
+      }
+
+      function toggleTornadoMode() {
+        audio.ensureContext();
+        state.tornadoActive = !state.tornadoActive;
+        state.surging = false;
+        tornadoBtn.setAttribute("aria-pressed", String(state.tornadoActive));
+        if (state.tornadoActive) {
+          const tier = EF_TIERS[state.efIndex];
+          showAlert(`${tier.rating} TORNADO FORMED`, "Sweep into sirens & buildings to grow to EF5!", "#f97316");
+        } else {
+          showAlert("OPERATOR MODE", "Returned to human operator form.", "#38bdf8");
+        }
+        syncHud();
+      }
+
+      function rebuildWorld() {
+        audio.ensureContext();
+        for (const s of state.sirens) {
+          audio.stopVoice(s.id);
+        }
+        buildWorldEntities();
+        syncHud();
+        showAlert("WORLD REBUILT", "All 12 country sirens and landmarks restored!", "#22c55e");
+      }
+
+      function syncHud() {
+        let intact = 0;
+        let active = 0;
+        for (const s of state.sirens) {
+          if (!s.destroyed) {
+            intact += 1;
+            if (s.active) active += 1;
+          }
+        }
+
+        const tier = EF_TIERS[state.efIndex];
+        const nextTier = EF_TIERS[state.efIndex + 1];
+        const formText = state.tornadoActive
+          ? `${tier.rating}${state.surging ? " SURGE" : " TORNADO"}`
+          : "OPERATOR";
+
+        document.getElementById("hud-intact").textContent = `${intact}/12`;
+        document.getElementById("hud-active").textContent = String(active);
+        document.getElementById("hud-form").textContent = formText;
+        document.getElementById("hud-score").textContent = String(state.score);
+
+        document.getElementById("hud-intact-m").textContent = `${intact}/12`;
+        document.getElementById("hud-active-m").textContent = String(active);
+        document.getElementById("hud-form-m").textContent = formText;
+        document.getElementById("hud-score-m").textContent = String(state.score);
+
+        document.getElementById("ef-progress-label").textContent = nextTier
+          ? `${tier.rating} (${state.score} / ${nextTier.minScore})`
+          : "EF5 MAX";
+
+        tornadoBtn.textContent = state.tornadoActive ? "Exit Tornado [T]" : "Become Tornado [T]";
+        tornadoBtn.classList.toggle("bg-rose-600", state.tornadoActive);
+        tornadoBtn.classList.toggle("hover:bg-rose-500", state.tornadoActive);
+        tornadoBtn.classList.toggle("bg-amber-600", !state.tornadoActive);
+        tornadoBtn.classList.toggle("hover:bg-amber-500", !state.tornadoActive);
+
+        surgeBtn.classList.toggle("hidden", !state.tornadoActive);
+        interactBtn.classList.toggle("hidden", state.tornadoActive);
+
+        for (const c of COUNTRIES) {
+          const refs = countryCardRefs.get(c.id);
+          if (!refs) continue;
+          const group = state.sirens.filter((s) => s.countryId === c.id);
+          const intactC = group.filter((s) => !s.destroyed).length;
+          const activeC = group.filter((s) => !s.destroyed && s.active).length;
+
+          group.forEach((s, idx) => {
+            const btn = refs.towerBtns[idx];
+            if (!btn) return;
+            if (s.destroyed) {
+              btn.disabled = true;
+              btn.setAttribute("aria-pressed", "false");
+              btn.className = "surface-card border rounded px-2 py-1 text-left text-xs truncate opacity-45 line-through cursor-not-allowed";
+            } else if (s.active) {
+              btn.disabled = false;
+              btn.setAttribute("aria-pressed", "true");
+              btn.className = "bg-amber-600/25 border border-amber-500 rounded px-2 py-1 text-left text-xs font-semibold truncate text-amber-300";
+            } else {
+              btn.disabled = false;
+              btn.setAttribute("aria-pressed", "false");
+              btn.className = "surface-card border rounded px-2 py-1 text-left text-xs truncate hover:opacity-90";
+            }
+          });
+
+          if (intactC === 0) {
+            refs.statusBadge.textContent = "0/2 INTACT · DESTROYED";
+            refs.statusBadge.className = "font-mono font-semibold text-red-400";
+            refs.toggleBtn.textContent = "Offline";
+            refs.toggleBtn.setAttribute("aria-pressed", "false");
+            refs.toggleBtn.disabled = true;
+            refs.toggleBtn.className = "flex-1 text-xs font-bold py-1.5 px-2.5 rounded-md bg-slate-600/60 text-slate-300 cursor-not-allowed";
+          } else if (activeC > 0) {
+            refs.statusBadge.textContent = `${intactC}/2 INTACT · SOUNDING`;
+            refs.statusBadge.className = "font-mono font-semibold text-amber-400";
+            refs.toggleBtn.textContent = "Silence";
+            refs.toggleBtn.setAttribute("aria-pressed", "true");
+            refs.toggleBtn.disabled = false;
+            refs.toggleBtn.className = "flex-1 text-xs font-bold py-1.5 px-2.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition-colors";
+          } else {
+            refs.statusBadge.textContent = `${intactC}/2 INTACT · STANDBY`;
+            refs.statusBadge.className = "font-mono font-semibold text-emerald-400";
+            refs.toggleBtn.textContent = "Activate Both";
+            refs.toggleBtn.setAttribute("aria-pressed", "false");
+            refs.toggleBtn.disabled = false;
+            refs.toggleBtn.className = "flex-1 text-xs font-bold py-1.5 px-2.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white transition-colors";
+          }
+        }
+      }
+
+      // =========================================================================
+      // 5B. 3D MATRIX MATH & CAMERA PROJECTION HELPERS
+      // =========================================================================
+      const renderCameraState = {
+        valid: false,
+        viewProj: new Float32Array(16),
+        invViewProj: new Float32Array(16),
+        w: 1,
+        h: 1
+      };
+
+      function hexToRgb01(hex) {
+        const clean = hex.replace("#", "");
+        const n = parseInt(clean, 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function m4Perspective(fovy, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovy * 0.5);
+        const nf = 1.0 / (near - far);
+        const out = new Float32Array(16);
+        out[0] = f / aspect;
+        out[5] = f;
+        out[10] = (far + near) * nf;
+        out[11] = -1;
+        out[14] = 2 * far * near * nf;
+        return out;
+      }
+
+      function m4LookAt(ex, ey, ez, tx, ty, tz, ux, uy, uz) {
+        let zx = ex - tx, zy = ey - ty, zz = ez - tz;
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+
+        let xx = uy * zz - uz * zy;
+        let xy = uz * zx - ux * zz;
+        let xz = ux * zy - uy * zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+
+        const out = new Float32Array(16);
+        out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+        out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+        out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+        out[12] = -(xx * ex + xy * ey + xz * ez);
+        out[13] = -(yx * ex + yy * ey + yz * ez);
+        out[14] = -(zx * ex + zy * ey + zz * ez);
+        out[15] = 1;
+        return out;
+      }
+
+      function m4Mul(a, b) {
+        const out = new Float32Array(16);
+        for (let col = 0; col < 4; col++) {
+          const b0 = b[col * 4], b1 = b[col * 4 + 1], b2 = b[col * 4 + 2], b3 = b[col * 4 + 3];
+          out[col * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+          out[col * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+          out[col * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+          out[col * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+        }
+        return out;
+      }
+
+      function m4TRS(tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+        const cx = Math.cos(rx), sxr = Math.sin(rx);
+        const cy = Math.cos(ry), syr = Math.sin(ry);
+        const cz = Math.cos(rz), szr = Math.sin(rz);
+
+        // R = Ry * Rx * Rz (clean Euler composition for towers, flags, horns)
+        const r00 = cy * cz + syr * sxr * szr;
+        const r01 = cx * szr;
+        const r02 = -syr * cz + cy * sxr * szr;
+
+        const r10 = -cy * szr + syr * sxr * cz;
+        const r11 = cx * cz;
+        const r12 = syr * szr + cy * sxr * cz;
+
+        const r20 = syr * cx;
+        const r21 = -sxr;
+        const r22 = cy * cx;
+
+        const out = new Float32Array(16);
+        out[0] = r00 * sx; out[1] = r01 * sx; out[2] = r02 * sx; out[3] = 0;
+        out[4] = r10 * sy; out[5] = r11 * sy; out[6] = r12 * sy; out[7] = 0;
+        out[8] = r20 * sz; out[9] = r21 * sz; out[10] = r22 * sz; out[11] = 0;
+        out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
+        return out;
+      }
+
+      function m4Invert(m) {
+        const m00 = m[0], m01 = m[1], m02 = m[2], m03 = m[3];
+        const m10 = m[4], m11 = m[5], m12 = m[6], m13 = m[7];
+        const m20 = m[8], m21 = m[9], m22 = m[10], m23 = m[11];
+        const m30 = m[12], m31 = m[13], m32 = m[14], m33 = m[15];
+
+        const b00 = m00 * m11 - m01 * m10;
+        const b01 = m00 * m12 - m02 * m10;
+        const b02 = m00 * m13 - m03 * m10;
+        const b03 = m01 * m12 - m02 * m11;
+        const b04 = m01 * m13 - m03 * m11;
+        const b05 = m02 * m13 - m03 * m12;
+        const b06 = m20 * m31 - m21 * m30;
+        const b07 = m20 * m32 - m22 * m30;
+        const b08 = m20 * m33 - m23 * m30;
+        const b09 = m21 * m32 - m22 * m31;
+        const b10 = m21 * m33 - m23 * m31;
+        const b11 = m22 * m33 - m23 * m32;
+
+        let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+        if (!det || Math.abs(det) < 1e-10) return null;
+        det = 1.0 / det;
+
+        const out = new Float32Array(16);
+        out[0] = (m11 * b11 - m12 * b10 + m13 * b09) * det;
+        out[1] = (m02 * b10 - m01 * b11 - m03 * b09) * det;
+        out[2] = (m31 * b05 - m32 * b04 + m33 * b03) * det;
+        out[3] = (m22 * b04 - m21 * b05 - m23 * b03) * det;
+        out[4] = (m12 * b08 - m10 * b11 - m13 * b07) * det;
+        out[5] = (m00 * b11 - m02 * b08 + m03 * b07) * det;
+        out[6] = (m32 * b02 - m30 * b05 - m33 * b01) * det;
+        out[7] = (m20 * b05 - m22 * b02 + m23 * b01) * det;
+        out[8] = (m10 * b10 - m11 * b08 + m13 * b06) * det;
+        out[9] = (m01 * b08 - m00 * b10 - m03 * b06) * det;
+        out[10] = (m30 * b04 - m31 * b02 + m33 * b00) * det;
+        out[11] = (m21 * b02 - m20 * b04 - m23 * b00) * det;
+        out[12] = (m11 * b07 - m10 * b09 - m12 * b06) * det;
+        out[13] = (m00 * b09 - m01 * b07 + m02 * b06) * det;
+        out[14] = (m31 * b01 - m30 * b03 - m32 * b00) * det;
+        out[15] = (m20 * b03 - m21 * b01 + m22 * b00) * det;
+        return out;
+      }
+
+      function project3D(wx, wy, wz, viewProj, viewW, viewH) {
+        const cx = viewProj[0] * wx + viewProj[4] * wy + viewProj[8] * wz + viewProj[12];
+        const cy = viewProj[1] * wx + viewProj[5] * wy + viewProj[9] * wz + viewProj[13];
+        const cz = viewProj[2] * wx + viewProj[6] * wy + viewProj[10] * wz + viewProj[14];
+        const cw = viewProj[3] * wx + viewProj[7] * wy + viewProj[11] * wz + viewProj[15];
+        if (cw <= 0.1) return null;
+        const nx = cx / cw;
+        const ny = cy / cw;
+        const nz = cz / cw;
+        if (nz < -1 || nz > 1) return null;
+        return {
+          x: (nx * 0.5 + 0.5) * viewW,
+          y: (0.5 - ny * 0.5) * viewH,
+          depth: cw
+        };
+      }
+
+      function unprojectRay(sx, sy, viewW, viewH, invViewProj) {
+        const nx = (sx / viewW) * 2 - 1;
+        const ny = 1 - (sy / viewH) * 2;
+        const unproj = (z) => {
+          const rx = invViewProj[0] * nx + invViewProj[4] * ny + invViewProj[8] * z + invViewProj[12];
+          const ry = invViewProj[1] * nx + invViewProj[5] * ny + invViewProj[9] * z + invViewProj[13];
+          const rz = invViewProj[2] * nx + invViewProj[6] * ny + invViewProj[10] * z + invViewProj[14];
+          const rw = invViewProj[3] * nx + invViewProj[7] * ny + invViewProj[11] * z + invViewProj[15];
+          const invW = rw !== 0 ? 1 / rw : 1;
+          return [rx * invW, ry * invW, rz * invW];
+        };
+        const pNear = unproj(-1);
+        const pFar = unproj(1);
+        const dx = pFar[0] - pNear[0];
+        const dy = pFar[1] - pNear[1];
+        const dz = pFar[2] - pNear[2];
+        const len = Math.hypot(dx, dy, dz) || 1;
+        return {
+          origin: pNear,
+          dir: [dx / len, dy / len, dz / len]
+        };
+      }
+
+      function cycleCameraPreset() {
+        const idx = CAMERA_PRESETS.findIndex((p) => p.id === state.camera.preset);
+        const next = CAMERA_PRESETS[(idx + 1) % CAMERA_PRESETS.length];
+        state.camera.preset = next.id;
+        state.camera.targetPitch = next.pitch;
+        state.camera.targetDist = next.dist;
+        camBtn.textContent = `Cam: ${next.label} [C]`;
+        showAlert(`CAMERA: ${next.label.toUpperCase()}`, `Switched to ${next.label} 3D camera angle.`, "#38bdf8", false);
+      }
+
+      // Bind HUD Buttons
+      tornadoBtn.addEventListener("click", toggleTornadoMode);
+      interactBtn.addEventListener("click", toggleNearestSiren);
+      camBtn.addEventListener("click", cycleCameraPreset);
+      rebuildBtn.addEventListener("click", rebuildWorld);
+      activateAllBtn.addEventListener("click", activateAllSirens);
+      silenceAllBtn.addEventListener("click", silenceAllSirens);
+
+      surgeBtn.addEventListener("pointerdown", () => {
+        audio.ensureContext();
+        if (state.tornadoActive) {
+          state.surging = true;
+          syncHud();
+        }
+      });
+      window.addEventListener("pointerup", () => {
+        if (state.surging) {
+          state.surging = false;
+          syncHud();
+        }
+      });
+
+      muteBtn.addEventListener("click", () => {
+        audio.ensureContext();
+        const nextMuted = !audio.muted;
+        audio.setMuted(nextMuted);
+        muteBtn.setAttribute("aria-pressed", String(nextMuted));
+        muteBtn.textContent = nextMuted ? "Sound: OFF" : "Sound: ON";
+      });
+
+      volumeSlider.addEventListener("input", () => {
+        audio.ensureContext();
+        audio.setVolume(Number(volumeSlider.value) / 100);
+      });
+
+      // Keyboard input
+      window.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+        if (helpDialog.open || victoryDialog.open) return;
+        audio.ensureContext();
+
+        const key = e.key.toLowerCase();
+        state.keys.add(key);
+        if (key === "t" && !e.repeat) {
+          toggleTornadoMode();
+        } else if (key === "e" && !e.repeat) {
+          toggleNearestSiren();
+        } else if (key === "c" && !e.repeat) {
+          cycleCameraPreset();
+        } else if ((e.key === " " || e.key === "Shift") && state.tornadoActive) {
+          if (e.key === " ") e.preventDefault();
+          if (!state.surging) {
+            state.surging = true;
+            syncHud();
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const key = e.key.toLowerCase();
+        state.keys.delete(key);
+        if (e.key === " " || e.key === "Shift") {
+          if (state.surging) {
+            state.surging = false;
+            syncHud();
+          }
+        }
+      });
+
+      // Canvas 3D Raycast, Orbit Drag, Wheel Zoom & Radar Interactions
+      let dragMode = null; // "move" | "orbit" | null
+      let lastOrbitX = 0;
+      let lastOrbitY = 0;
+
+      function getRadarRect(viewW, viewH) {
+        const isNarrow = viewW < 640;
+        const w = isNarrow ? Math.min(148, Math.floor(viewW * 0.38)) : Math.min(188, viewW * 0.34);
+        const h = Math.round(w * (WORLD_H / WORLD_W));
+        const bottomOffset = isNarrow ? 134 : 78;
+        return { x: 14, y: Math.max(12, viewH - h - bottomOffset), w, h };
+      }
+
+      function handleCanvasPointer(clientX, clientY, isInitialClick) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+
+        // Check mini-radar click
+        const radar = getRadarRect(rect.width, rect.height);
+        if (isInitialClick && sx >= radar.x && sx <= radar.x + radar.w && sy >= radar.y && sy <= radar.y + radar.h) {
+          const wx = ((sx - radar.x) / radar.w) * WORLD_W;
+          const wy = ((sy - radar.y) / radar.h) * WORLD_H;
+          state.player.x = Math.max(40, Math.min(WORLD_W - 40, wx));
+          state.player.y = Math.max(40, Math.min(WORLD_H - 40, wy));
+          state.camera.x = state.player.x;
+          state.camera.y = state.player.y;
+          state.pointerTarget = null;
+          return;
+        }
+
+        if (renderCameraState.valid) {
+          const ray = unprojectRay(sx, sy, rect.width, rect.height, renderCameraState.invViewProj);
+          const [ox, oy, oz] = ray.origin;
+          const [dx, dy, dz] = ray.dir;
+
+          // If Operator clicked directly on a 3D intact siren cylinder, toggle it immediately
+          if (isInitialClick && !state.tornadoActive) {
+            const denomXZ = dx * dx + dz * dz;
+            let bestSiren = null;
+            let bestT = Infinity;
+            if (denomXZ > 1e-6) {
+              for (const s of state.sirens) {
+                if (s.destroyed) continue;
+                const t = Math.max(0, ((s.x - ox) * dx + (s.y - oz) * dz) / denomXZ);
+                const py = oy + dy * t;
+                const horiz = Math.hypot(ox + dx * t - s.x, oz + dz * t - s.y);
+                if (py >= -6 && py <= 104 && horiz <= 34 && t < bestT) {
+                  bestT = t;
+                  bestSiren = s;
+                }
+              }
+            }
+            if (bestSiren) {
+              toggleSingleSiren(bestSiren.id);
+              return;
+            }
+          }
+
+          // Ray-ground intersection (Y = 0)
+          if (dy < -0.004) {
+            const tGround = -oy / dy;
+            if (tGround > 0 && tGround < 4500) {
+              const hx = Math.max(40, Math.min(WORLD_W - 40, ox + dx * tGround));
+              const hz = Math.max(40, Math.min(WORLD_H - 40, oz + dz * tGround));
+              state.pointerTarget = { x: hx, y: hz };
+            }
+          }
+          return;
+        }
+
+        const wx = state.camera.x + (sx - rect.width * 0.5) / state.camera.zoom;
+        const wy = state.camera.y + (sy - rect.height * 0.5) / state.camera.zoom;
+        state.pointerTarget = {
+          x: Math.max(40, Math.min(WORLD_W - 40, wx)),
+          y: Math.max(40, Math.min(WORLD_H - 40, wy))
+        };
+      }
+
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      canvas.addEventListener("pointerdown", (e) => {
+        audio.ensureContext();
+        if (e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey)) {
+          dragMode = "orbit";
+          lastOrbitX = e.clientX;
+          lastOrbitY = e.clientY;
+        } else {
+          dragMode = "move";
+          handleCanvasPointer(e.clientX, e.clientY, true);
+        }
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (dragMode === "orbit") {
+          const dx = e.clientX - lastOrbitX;
+          const dy = e.clientY - lastOrbitY;
+          lastOrbitX = e.clientX;
+          lastOrbitY = e.clientY;
+          state.camera.targetYaw -= dx * 0.0075;
+          state.camera.targetPitch = Math.max(0.14, Math.min(1.18, state.camera.targetPitch + dy * 0.0055));
+        } else if (dragMode === "move") {
+          handleCanvasPointer(e.clientX, e.clientY, false);
+        }
+      });
+      window.addEventListener("pointerup", () => {
+        dragMode = null;
+      });
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          state.camera.targetDist = Math.max(140, Math.min(760, state.camera.targetDist + e.deltaY * 0.35));
+        },
+        { passive: false }
+      );
+
+      // Theme listener (generative_ui requirement)
+      window.addEventListener("themechange", () => {
+        state.themeIsLight = document.documentElement.classList.contains("light");
+      });
+
+      // =========================================================================
+      // 6. SIMULATION & PHYSICS
+      // =========================================================================
+      function addScore(points) {
+        const oldEf = state.efIndex;
+        state.score += points;
+        state.efIndex = getTierIndex(state.score);
+        if (state.efIndex > oldEf) {
+          const newTier = EF_TIERS[state.efIndex];
+          showAlert(`INTENSIFIED TO ${newTier.rating}!`, `Funnel size, speed, and destructive winds increased!`, "#f97316");
+        }
+      }
+
+      function spawnDebrisFromEntity(x, z, color, size, count = 4, initialElev = 14) {
+        for (let i = 0; i < count; i++) {
+          state.debris.push({
+            angle: Math.random() * Math.PI * 2,
+            radius: 16 + Math.random() * 44,
+            elev: initialElev + Math.random() * 34,
+            spin: (3.2 + Math.random() * 3.5) * (Math.random() < 0.5 ? 1 : -1),
+            life: 3.4 + Math.random() * 1.8,
+            color,
+            size: size * (0.6 + Math.random() * 0.7),
+            x,
+            z,
+            rotX: Math.random() * Math.PI * 2,
+            rotY: Math.random() * Math.PI * 2,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            flung: false
+          });
+        }
+      }
+
+      function stepSimulation(dt) {
+        state.simTime += dt;
+        const tier = EF_TIERS[state.efIndex];
+        const surgeMult = state.tornadoActive && state.surging ? 1.38 : 1.0;
+
+        // 3D Orbit keys (Q / R)
+        if (state.keys.has("q")) state.camera.targetYaw -= dt * 1.7;
+        if (state.keys.has("r")) state.camera.targetYaw += dt * 1.7;
+
+        // Camera-relative movement on the XZ ground plane
+        const fwdInput = (state.keys.has("w") || state.keys.has("arrowup") ? 1 : 0) - (state.keys.has("s") || state.keys.has("arrowdown") ? 1 : 0);
+        const sideInput = (state.keys.has("d") || state.keys.has("arrowright") ? 1 : 0) - (state.keys.has("a") || state.keys.has("arrowleft") ? 1 : 0);
+
+        let mx = 0;
+        let my = 0;
+        if (fwdInput !== 0 || sideInput !== 0) {
+          state.pointerTarget = null;
+          const cyaw = state.camera.yaw;
+          const fwdX = -Math.sin(cyaw);
+          const fwdZ = -Math.cos(cyaw);
+          const rightX = Math.cos(cyaw);
+          const rightZ = -Math.sin(cyaw);
+          mx = fwdX * fwdInput + rightX * sideInput;
+          my = fwdZ * fwdInput + rightZ * sideInput;
+          const len = Math.hypot(mx, my) || 1;
+          mx /= len;
+          my /= len;
+        } else if (state.pointerTarget) {
+          const dx = state.pointerTarget.x - state.player.x;
+          const dy = state.pointerTarget.y - state.player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 10) {
+            mx = dx / dist;
+            my = dy / dist;
+          } else {
+            state.pointerTarget = null;
+          }
+        }
+
+        const speed = (state.tornadoActive ? tier.speed : 245) * surgeMult;
+        state.player.vx = mx * speed;
+        state.player.vy = my * speed;
+        state.player.x = Math.max(40, Math.min(WORLD_W - 40, state.player.x + state.player.vx * dt));
+        state.player.y = Math.max(40, Math.min(WORLD_H - 40, state.player.y + state.player.vy * dt));
+        if (mx !== 0 || my !== 0) {
+          state.player.angle = Math.atan2(mx, my);
+        }
+
+        // Smooth 3D camera tracking & spherical interpolation
+        const distJump = Math.hypot(state.player.x - state.camera.x, state.player.y - state.camera.y);
+        if (distJump > 420) {
+          state.camera.x = state.player.x;
+          state.camera.y = state.player.y;
+        } else {
+          state.camera.x += (state.player.x - state.camera.x) * Math.min(1, dt * 8);
+          state.camera.y += (state.player.y - state.camera.y) * Math.min(1, dt * 8);
+        }
+        const efDistPull = state.tornadoActive ? state.efIndex * 46 + 45 : 0;
+        const desiredDist = Math.min(820, state.camera.targetDist + efDistPull);
+        state.camera.yaw += (state.camera.targetYaw - state.camera.yaw) * Math.min(1, dt * 10);
+        state.camera.pitch += (state.camera.targetPitch - state.camera.pitch) * Math.min(1, dt * 8);
+        state.camera.dist += (desiredDist - state.camera.dist) * Math.min(1, dt * 5);
+        state.camera.zoom = 290 / Math.max(120, state.camera.dist);
+
+        // Update sirens (motor inertia, rotating beam, sound waves, tornado damage)
+        let hudDirty = false;
+        let nearDist = Infinity;
+        let nearLabel = "Move: WASD / Drag";
+
+        for (const s of state.sirens) {
+          const c = COUNTRY_BY_ID[s.countryId];
+          if (!s.destroyed) {
+            const dist = Math.hypot(s.x - state.player.x, s.y - state.player.y);
+            if (dist < nearDist) {
+              nearDist = dist;
+              nearLabel = dist < 145 ? `Press E: ${s.shortName}` : `Nearest: ${c.code} (${Math.round(dist)}m)`;
+            }
+
+            // Motor spin-up / coast-down physics
+            const targetRpm = audio.getMotorDriveTarget(s, state.simTime) * (0.45 + 0.55 * (s.hp / s.maxHp));
+            if (s.rpm < targetRpm) {
+              s.rpm = Math.min(targetRpm, s.rpm + dt / Math.max(0.05, s.spinUpSec));
+            } else if (s.rpm > targetRpm) {
+              s.rpm = Math.max(targetRpm, s.rpm - dt / Math.max(0.05, s.coastDownSec));
+            }
+
+            if (s.rpm > 0.015 || targetRpm > 0) {
+              const sig = audio.computeSirenFrequencies(s, state.simTime);
+              s.currentHz = Math.round(sig.f1);
+              if (s.rotates) {
+                const radPerSec = ((s.rotRpm * Math.PI * 2) / 60) * Math.max(0.35, s.rpm);
+                s.rotorAngle = (s.rotorAngle + dt * radPerSec) % (Math.PI * 2);
+                const toPlayer = Math.atan2(state.player.y - s.y, state.player.x - s.x);
+                const cosDiff = Math.cos(s.rotorAngle - toPlayer);
+                s.beamFactor = 0.36 + 0.64 * Math.pow(Math.max(0, cosDiff), 2.4);
+              } else {
+                s.beamFactor = 1.0;
+              }
+              if (s.active || s.rpm > 0.25) {
+                s.waveTimer -= dt * (0.4 + 0.7 * s.rpm);
+                if (s.waveTimer <= 0) {
+                  s.waveTimer = 0.72;
+                  state.waves.push({
+                    x: s.x,
+                    z: s.y,
+                    y: 56,
+                    r: 12,
+                    maxR: 150,
+                    alpha: Math.min(0.75, 0.2 + s.rpm * 0.55),
+                    color: c.accent
+                  });
+                }
+              }
+            } else {
+              s.rpm = 0;
+              s.currentHz = 0;
+              s.beamFactor = 1.0;
+            }
+
+            // Tornado destruction
+            if (state.tornadoActive && dist <= tier.damageR * (state.surging ? 1.2 : 1.0)) {
+              const dmg = tier.dps * surgeMult * dt;
+              s.hp = Math.max(0, s.hp - dmg);
+              if (!prefersReducedMotion) {
+                state.shakeTime = 0.12;
+                state.shakePower = Math.max(state.shakePower, 3 + state.efIndex * 1.4);
+              }
+
+              if (s.hp <= 0) {
+                s.destroyed = true;
+                s.active = false;
+                s.rpm = 0;
+                s.currentHz = 0;
+                state.sirensDestroyed += 1;
+                addScore(150);
+                audio.playDestructionEffect();
+                spawnDebrisFromEntity(s.x, s.y, c.accent, 10, 6, 48);
+                spawnDebrisFromEntity(s.x, s.y, "#94a3b8", 8, 5, 22);
+                if (!prefersReducedMotion) {
+                  state.shakeTime = 0.35;
+                  state.shakePower = 8 + state.efIndex * 2;
+                }
+                showAlert(`${c.code} #${s.index} DESTROYED!`, `Tore down ${s.model} (+150 pts)`, "#f97316");
+                hudDirty = true;
+              }
+            }
+          }
+        }
+
+        document.getElementById("nearest-siren-hint").textContent = nearLabel;
+
+        // Tornado prop suction & scour trail
+        if (state.tornadoActive) {
+          if (Math.random() < dt * 18) {
+            state.scourTrail.push({
+              x: state.player.x + (Math.random() - 0.5) * 14,
+              z: state.player.y + (Math.random() - 0.5) * 10,
+              r: tier.funnelW * 0.44,
+              alpha: 0.42
+            });
+            if (state.scourTrail.length > 130) state.scourTrail.shift();
+          }
+
+          if (!prefersReducedMotion && tier.lightningRate > 0 && Math.random() < tier.lightningRate * dt) {
+            state.lightningFlash = 0.85;
+            audio.playThunder();
+          }
+
+          const sucR = tier.suctionR * (state.surging ? 1.18 : 1.0);
+          for (const p of state.props) {
+            if (p.destroyed) continue;
+            if (Math.hypot(p.x - state.player.x, p.y - state.player.y) <= sucR) {
+              p.destroyed = true;
+              addScore(25);
+              hudDirty = true;
+              const col = p.kind === "tree" ? "#4ade80" : "#d97706";
+              spawnDebrisFromEntity(p.x, p.y, col, 10, 4, 18);
+            }
+          }
+        }
+
+        if (state.lightningFlash > 0) {
+          state.lightningFlash = Math.max(0, state.lightningFlash - dt * 3.2);
+        }
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+        }
+
+        // Update sound waves
+        for (let i = state.waves.length - 1; i >= 0; i--) {
+          const w = state.waves[i];
+          w.r += dt * 135;
+          w.alpha = Math.max(0, 0.72 * (1 - w.r / w.maxR));
+          if (w.r >= w.maxR) state.waves.splice(i, 1);
+        }
+
+        // Update 3D orbiting debris
+        for (let i = state.debris.length - 1; i >= 0; i--) {
+          const d = state.debris[i];
+          d.life -= dt;
+          if (d.life <= 0) {
+            state.debris.splice(i, 1);
+            continue;
+          }
+          if (!d.flung && state.tornadoActive) {
+            d.angle += d.spin * dt * surgeMult;
+            d.elev = Math.min(175, d.elev + dt * 36);
+            const funnelFlare = d.radius * (0.65 + (d.elev / 160) * 1.3);
+            d.x = state.player.x + Math.cos(d.angle) * funnelFlare;
+            d.z = state.player.y + Math.sin(d.angle) * funnelFlare;
+            d.rotX += dt * 4.5;
+            d.rotY += dt * 5.8;
+            if (d.life < 0.75) {
+              d.flung = true;
+              const tanAngle = d.angle + Math.PI * 0.5;
+              d.vx = Math.cos(tanAngle) * 260;
+              d.vz = Math.sin(tanAngle) * 260;
+              d.vy = 110 + Math.random() * 90;
+            }
+          } else {
+            d.x += d.vx * dt;
+            d.z += d.vz * dt;
+            d.elev += d.vy * dt;
+            d.vy -= 260 * dt;
+            if (d.elev < 2) {
+              d.elev = 2;
+              d.vy = Math.abs(d.vy) * 0.35;
+              d.vx *= 0.8;
+              d.vz *= 0.8;
+            }
+            d.rotX += dt * 3.0;
+            d.rotY += dt * 3.4;
+          }
+        }
+
+        // Update dispatch visualizer bars & live Hz / RPM telemetry
+        for (const c of COUNTRIES) {
+          const refs = countryCardRefs.get(c.id);
+          if (!refs) continue;
+          const group = state.sirens.filter((s) => s.countryId === c.id && !s.destroyed);
+          const sounding = group.filter((s) => s.active || s.rpm > 0.02);
+
+          if (sounding.length > 0) {
+            const lead = sounding[0];
+            const pct = Math.round(lead.rpm * 100);
+            const stateWord = lead.active ? (pct >= 95 ? "Full Output" : "Spinning Up") : "Coasting Down";
+            const hzText = sounding.map((s) => `${s.currentHz} Hz`).join(" / ");
+            refs.telemetryLine.textContent = `${stateWord} · ${hzText} (${pct}%)`;
+            refs.telemetryLine.className = "text-xs font-mono text-amber-300 truncate";
+
+            const norm = Math.min(1, Math.max(0.15, (lead.currentHz - 100) / 800));
+            refs.bars.forEach((bar, i) => {
+              const h = Math.round(4 + 12 * Math.abs(Math.sin(state.simTime * 11 + i * 1.1)) * norm * Math.max(0.25, lead.rpm));
+              bar.style.height = `${h}px`;
+              bar.style.backgroundColor = c.accent;
+            });
+          } else {
+            refs.telemetryLine.textContent = group.length === 0 ? "All units demolished" : "Standby · 0 Hz · 0% RPM";
+            refs.telemetryLine.className = "text-xs font-mono text-muted truncate";
+            refs.bars.forEach((bar) => {
+              bar.style.height = "3px";
+              bar.style.backgroundColor = "#64748b";
+            });
+          }
+        }
+
+        // Check victory condition
+        if (!state.victoryShown && state.sirensDestroyed === state.sirens.length) {
+          state.victoryShown = true;
+          hudDirty = true;
+          const elapsed = Math.round((performance.now() - state.startTime) / 1000);
+          document.getElementById("vic-ef").textContent = EF_TIERS[state.efIndex].rating;
+          document.getElementById("vic-score").textContent = String(state.score);
+          document.getElementById("vic-time").textContent = `${elapsed}s`;
+          if (!victoryDialog.open) {
+            victoryDialog.showModal();
+          }
+        }
+
+        if (hudDirty) {
+          syncHud();
+        }
+
+        audio.update(
+          state.sirens,
+          state.player.x,
+          state.player.y,
+          state.tornadoActive,
+          state.efIndex,
+          state.surging,
+          state.simTime
+        );
+      }
+
+      // =========================================================================
+      // 7. ZERO-DEPENDENCY 3D WEBGL ENGINE + 2D HUD OVERLAY
+      // =========================================================================
+      function createEngine3D(glCanvasEl) {
+        const ctxOpts = { antialias: true, alpha: false, powerPreference: "high-performance" };
+        const gl =
+          glCanvasEl.getContext("webgl2", ctxOpts) ||
+          glCanvasEl.getContext("webgl", ctxOpts) ||
+          glCanvasEl.getContext("experimental-webgl", ctxOpts);
+
+        const api = {
+          gl,
+          ready: false,
+          meshes: {},
+          flagTextures: new Map(),
+          solidProg: null,
+          flagProg: null,
+          initResources: null
+        };
+        if (!gl) return api;
+
+        const SOLID_VS = `
+          attribute vec3 aPos;
+          attribute vec3 aNorm;
+          uniform mat4 uViewProj;
+          uniform mat4 uModel;
+          varying vec3 vWorldPos;
+          varying vec3 vNorm;
+          void main() {
+            vec4 wp = uModel * vec4(aPos, 1.0);
+            vWorldPos = wp.xyz;
+            vec3 c0 = uModel[0].xyz;
+            vec3 c1 = uModel[1].xyz;
+            vec3 c2 = uModel[2].xyz;
+            vec3 wn = c0 * (aNorm.x / max(dot(c0, c0), 1e-6))
+                    + c1 * (aNorm.y / max(dot(c1, c1), 1e-6))
+                    + c2 * (aNorm.z / max(dot(c2, c2), 1e-6));
+            vNorm = normalize(wn);
+            gl_Position = uViewProj * wp;
+          }
+        `;
+
+        const SOLID_FS = `
+          precision mediump float;
+          varying vec3 vWorldPos;
+          varying vec3 vNorm;
+          uniform vec4 uColor;
+          uniform vec3 uSunDir;
+          uniform vec3 uCamPos;
+          uniform vec3 uFogColor;
+          uniform float uFogNear;
+          uniform float uFogFar;
+          uniform float uEmissive;
+          uniform float uAmbientBoost;
+          void main() {
+            vec3 n = normalize(vNorm);
+            vec3 l = normalize(uSunDir);
+            float ndl = max(dot(n, l), 0.0);
+            float hemi = 0.5 + 0.5 * n.y;
+            vec3 vdir = normalize(uCamPos - vWorldPos);
+            vec3 hdir = normalize(l + vdir);
+            float spec = pow(max(dot(n, hdir), 0.0), 22.0) * 0.22;
+            vec3 lit = uColor.rgb * (0.42 + uAmbientBoost + 0.22 * hemi + 0.58 * ndl)
+                     + vec3(spec)
+                     + uColor.rgb * uEmissive;
+            float dist = length(uCamPos - vWorldPos);
+            float fogT = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
+            vec3 finalRgb = mix(lit, uFogColor, fogT);
+            gl_FragColor = vec4(finalRgb, uColor.a);
+          }
+        `;
+
+        const FLAG_VS = `
+          attribute vec3 aPos;
+          attribute vec2 aUV;
+          uniform mat4 uViewProj;
+          uniform mat4 uModel;
+          uniform float uTime;
+          uniform float uWind;
+          varying vec2 vUV;
+          varying vec3 vWorldPos;
+          varying float vShade;
+          void main() {
+            vUV = aUV;
+            float waveFreq = 6.5;
+            float waveSpeed = 4.2 + uWind * 7.5;
+            float amp = (0.04 + uWind * 0.08) * aUV.x;
+            float phase = aUV.x * waveFreq - uTime * waveSpeed + aUV.y * 1.4;
+            vec3 p = aPos;
+            p.z += sin(phase) * amp;
+            float slope = cos(phase) * amp * waveFreq;
+            vec4 wp = uModel * vec4(p, 1.0);
+            vWorldPos = wp.xyz;
+            vShade = clamp(0.84 + 0.16 * slope, 0.55, 1.15);
+            gl_Position = uViewProj * wp;
+          }
+        `;
+
+        const FLAG_FS = `
+          precision mediump float;
+          varying vec2 vUV;
+          varying vec3 vWorldPos;
+          varying float vShade;
+          uniform sampler2D uTex;
+          uniform vec3 uCamPos;
+          uniform vec3 uFogColor;
+          uniform float uFogNear;
+          uniform float uFogFar;
+          void main() {
+            vec4 tex = texture2D(uTex, vUV);
+            vec3 lit = tex.rgb * vShade;
+            float dist = length(uCamPos - vWorldPos);
+            float fogT = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
+            gl_FragColor = vec4(mix(lit, uFogColor, fogT), 1.0);
+          }
+        `;
+
+        function compileShader(type, src) {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            console.error("WebGL shader error:", gl.getShaderInfoLog(sh));
+            gl.deleteShader(sh);
+            return null;
+          }
+          return sh;
+        }
+
+        const ATTRIB_SLOTS = { aPos: 0, aNorm: 1, aUV: 2 };
+        function createProgram(vsSrc, fsSrc, attribs, uniforms) {
+          const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+          const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+          if (!vs || !fs) return null;
+          const prog = gl.createProgram();
+          gl.attachShader(prog, vs);
+          gl.attachShader(prog, fs);
+          for (const a of attribs) {
+            if (a in ATTRIB_SLOTS) gl.bindAttribLocation(prog, ATTRIB_SLOTS[a], a);
+          }
+          gl.linkProgram(prog);
+          gl.deleteShader(vs);
+          gl.deleteShader(fs);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+            console.error("WebGL program link error:", gl.getProgramInfoLog(prog));
+            gl.deleteProgram(prog);
+            return null;
+          }
+          const locA = {};
+          for (const a of attribs) locA[a] = gl.getAttribLocation(prog, a);
+          const locU = {};
+          for (const u of uniforms) locU[u] = gl.getUniformLocation(prog, u);
+          return { prog, a: locA, u: locU };
+        }
+
+        function uploadMesh(positions, normals, indices, uvs = null) {
+          const posBuf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+          const normBuf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+
+          let uvBuf = null;
+          if (uvs) {
+            uvBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+          }
+
+          const idxBuf = gl.createBuffer();
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+          gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+
+          return { posBuf, normBuf, uvBuf, idxBuf, count: indices.length };
+        }
+
+        function buildBox() {
+          const faces = [
+            // +Z
+            { n: [0, 0, 1], v: [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]] },
+            // -Z
+            { n: [0, 0, -1], v: [[0.5, -0.5, -0.5], [-0.5, -0.5, -0.5], [-0.5, 0.5, -0.5], [0.5, 0.5, -0.5]] },
+            // +Y
+            { n: [0, 1, 0], v: [[-0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5]] },
+            // -Y
+            { n: [0, -1, 0], v: [[-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5]] },
+            // +X
+            { n: [1, 0, 0], v: [[0.5, -0.5, 0.5], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, 0.5]] },
+            // -X
+            { n: [-1, 0, 0], v: [[-0.5, -0.5, -0.5], [-0.5, -0.5, 0.5], [-0.5, 0.5, 0.5], [-0.5, 0.5, -0.5]] }
+          ];
+          const pos = [], norm = [], idx = [];
+          faces.forEach((f, fi) => {
+            const base = fi * 4;
+            for (const p of f.v) {
+              pos.push(p[0], p[1], p[2]);
+              norm.push(f.n[0], f.n[1], f.n[2]);
+            }
+            idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          });
+          return uploadMesh(pos, norm, idx);
+        }
+
+        function buildQuad() {
+          const pos = [-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5];
+          const norm = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+          const idx = [0, 1, 2, 0, 2, 3];
+          return uploadMesh(pos, norm, idx);
+        }
+
+        function buildFrustum(segs, rBot, rTop, yBot, yTop, caps) {
+          const pos = [], norm = [], idx = [];
+          const dh = yTop - yBot;
+          const dr = rBot - rTop;
+          const nLen = Math.hypot(dh, dr) || 1;
+          const nRad = dh / nLen;
+          const nUp = dr / nLen;
+
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const s = Math.sin(a), c = Math.cos(a);
+            pos.push(rBot * s, yBot, rBot * c);
+            norm.push(s * nRad, nUp, c * nRad);
+            pos.push(rTop * s, yTop, rTop * c);
+            norm.push(s * nRad, nUp, c * nRad);
+          }
+          for (let i = 0; i < segs; i++) {
+            const b0 = i * 2, t0 = b0 + 1, b1 = b0 + 2, t1 = b0 + 3;
+            idx.push(b0, b1, t1, b0, t1, t0);
+          }
+
+          if (caps && rTop > 1e-4) {
+            const center = pos.length / 3;
+            pos.push(0, yTop, 0);
+            norm.push(0, 1, 0);
+            const ringStart = pos.length / 3;
+            for (let i = 0; i <= segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              pos.push(rTop * Math.sin(a), yTop, rTop * Math.cos(a));
+              norm.push(0, 1, 0);
+            }
+            for (let i = 0; i < segs; i++) {
+              idx.push(center, ringStart + i, ringStart + i + 1);
+            }
+          }
+
+          if (caps && rBot > 1e-4) {
+            const center = pos.length / 3;
+            pos.push(0, yBot, 0);
+            norm.push(0, -1, 0);
+            const ringStart = pos.length / 3;
+            for (let i = 0; i <= segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              pos.push(rBot * Math.sin(a), yBot, rBot * Math.cos(a));
+              norm.push(0, -1, 0);
+            }
+            for (let i = 0; i < segs; i++) {
+              idx.push(center, ringStart + i + 1, ringStart + i);
+            }
+          }
+
+          return uploadMesh(pos, norm, idx);
+        }
+
+        function buildSphere(rings = 10, sectors = 14) {
+          const pos = [], norm = [], idx = [];
+          for (let r = 0; r <= rings; r++) {
+            const phi = (r / rings) * Math.PI;
+            const y = Math.cos(phi);
+            const sp = Math.sin(phi);
+            for (let s = 0; s <= sectors; s++) {
+              const theta = (s / sectors) * Math.PI * 2;
+              const x = sp * Math.sin(theta);
+              const z = sp * Math.cos(theta);
+              pos.push(x * 0.5, y * 0.5, z * 0.5);
+              norm.push(x, y, z);
+            }
+          }
+          const stride = sectors + 1;
+          for (let r = 0; r < rings; r++) {
+            for (let s = 0; s < sectors; s++) {
+              const i0 = r * stride + s;
+              const i1 = i0 + stride;
+              idx.push(i0, i1, i1 + 1, i0, i1 + 1, i0 + 1);
+            }
+          }
+          return uploadMesh(pos, norm, idx);
+        }
+
+        function buildRing(segs = 32, rIn = 0.86, rOut = 1.0) {
+          const pos = [], norm = [], idx = [];
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const s = Math.sin(a), c = Math.cos(a);
+            pos.push(rOut * s, 0, rOut * c);
+            norm.push(0, 1, 0);
+            pos.push(rIn * s, 0, rIn * c);
+            norm.push(0, 1, 0);
+          }
+          for (let i = 0; i < segs; i++) {
+            const o0 = i * 2, i0 = o0 + 1, o1 = o0 + 2, i1 = o0 + 3;
+            idx.push(o0, o1, i1, o0, i1, i0);
+          }
+          return uploadMesh(pos, norm, idx);
+        }
+
+        function buildBeam(segs = 16) {
+          // Volumetric cone flaring along +X from x=0 (r=0.06) to x=1 (r=0.45)
+          const pos = [], norm = [], idx = [];
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const cy = Math.cos(a), sz = Math.sin(a);
+            pos.push(0, cy * 0.06, sz * 0.06);
+            norm.push(-0.2, cy, sz);
+            pos.push(1, cy * 0.45, sz * 0.45);
+            norm.push(0.2, cy, sz);
+          }
+          for (let i = 0; i < segs; i++) {
+            const a0 = i * 2, b0 = a0 + 1, a1 = a0 + 2, b1 = a0 + 3;
+            idx.push(a0, a1, b1, a0, b1, b0);
+          }
+          return uploadMesh(pos, norm, idx);
+        }
+
+        function buildFlagMesh(nx = 16, ny = 4) {
+          // x in [0..1], y in [-0.5..0.5], top (+0.5) -> v=0, bottom (-0.5) -> v=1
+          const pos = [], norm = [], uv = [], idx = [];
+          for (let iy = 0; iy <= ny; iy++) {
+            const ty = iy / ny;
+            const y = 0.5 - ty;
+            for (let ix = 0; ix <= nx; ix++) {
+              const u = ix / nx;
+              pos.push(u, y, 0);
+              norm.push(0, 0, 1);
+              uv.push(u, ty);
+            }
+          }
+          const stride = nx + 1;
+          for (let iy = 0; iy < ny; iy++) {
+            for (let ix = 0; ix < nx; ix++) {
+              const a = iy * stride + ix;
+              const b = a + 1;
+              const c = a + stride;
+              const d = c + 1;
+              idx.push(a, c, d, a, d, b);
+            }
+          }
+          return uploadMesh(pos, norm, idx, uv);
+        }
+
+        function createFlagTextures() {
+          api.flagTextures.clear();
+          const off = document.createElement("canvas");
+          off.width = 256;
+          off.height = 256; // Power of 2 guarantees WebGL1/2 mipmaps work cleanly
+          const fctx = off.getContext("2d");
+          for (const c of COUNTRIES) {
+            fctx.clearRect(0, 0, 256, 256);
+            drawCountryFlag(fctx, c.id, 0, 0, 256, 256);
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            api.flagTextures.set(c.id, tex);
+          }
+        }
+
+        api.initResources = () => {
+          api.solidProg = createProgram(
+            SOLID_VS,
+            SOLID_FS,
+            ["aPos", "aNorm"],
+            ["uViewProj", "uModel", "uColor", "uSunDir", "uCamPos", "uFogColor", "uFogNear", "uFogFar", "uEmissive", "uAmbientBoost"]
+          );
+          api.flagProg = createProgram(
+            FLAG_VS,
+            FLAG_FS,
+            ["aPos", "aUV"],
+            ["uViewProj", "uModel", "uTime", "uWind", "uTex", "uCamPos", "uFogColor", "uFogNear", "uFogFar"]
+          );
+          if (!api.solidProg || !api.flagProg) {
+            api.ready = false;
+            return;
+          }
+
+          api.meshes = {
+            box: buildBox(),
+            quad: buildQuad(),
+            cyl: buildFrustum(18, 0.5, 0.5, 0, 1, true),
+            cone: buildFrustum(18, 0.5, 0.0, 0, 1, true),
+            pyramid: buildFrustum(4, 0.707, 0.0, 0, 1, true),
+            funnel: buildFrustum(20, 0.30, 0.52, 0, 1, false),
+            sphere: buildSphere(10, 14),
+            ring: buildRing(32, 0.86, 1.0),
+            beam: buildBeam(16),
+            flag: buildFlagMesh(16, 4)
+          };
+          createFlagTextures();
+          api.ready = true;
+        };
+
+        glCanvasEl.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          api.ready = false;
+        });
+        glCanvasEl.addEventListener("webglcontextrestored", () => {
+          api.initResources();
+        });
+
+        api.initResources();
+        return api;
+      }
+
+      const engine3d = createEngine3D(glCanvas);
+
+      // Static perimeter low-poly horizon mountains (outside play area)
+      const HORIZON_MOUNTAINS = Array.from({ length: 28 }, (_, i) => {
+        const ang = (i / 28) * Math.PI * 2;
+        const rad = 1750 + ((i * 197) % 360);
+        return {
+          x: PLAZA_X + Math.cos(ang) * rad,
+          z: PLAZA_Y + Math.sin(ang) * rad,
+          w: 360 + ((i * 89) % 240),
+          h: 190 + ((i * 73) % 210),
+          rot: ang * 0.7
+        };
+      });
+
+      function computeCameraFrame(w, h) {
+        const aspect = Math.max(0.4, w / Math.max(1, h));
+        let shakeX = 0, shakeY = 0, shakeZ = 0;
+        if (!prefersReducedMotion && state.shakeTime > 0) {
+          shakeX = (Math.random() - 0.5) * state.shakePower * 1.4;
+          shakeY = (Math.random() - 0.5) * state.shakePower * 1.0;
+          shakeZ = (Math.random() - 0.5) * state.shakePower * 1.4;
+        }
+        const tgtY = state.tornadoActive ? Math.min(68, 28 + state.efIndex * 9) : 20;
+        const tx = state.camera.x + shakeX;
+        const ty = tgtY + shakeY;
+        const tz = state.camera.y + shakeZ;
+
+        const yaw = state.camera.yaw;
+        const pitch = state.camera.pitch;
+        const dist = state.camera.dist;
+        const cp = Math.cos(pitch);
+        const eyeX = tx + Math.sin(yaw) * cp * dist;
+        const eyeY = Math.max(22, ty + Math.sin(pitch) * dist);
+        const eyeZ = tz + Math.cos(yaw) * cp * dist;
+
+        const proj = m4Perspective(0.84, aspect, 12, 5400);
+        const view = m4LookAt(eyeX, eyeY, eyeZ, tx, ty, tz, 0, 1, 0);
+        const viewProj = m4Mul(proj, view);
+        const invViewProj = m4Invert(viewProj);
+
+        renderCameraState.viewProj = viewProj;
+        renderCameraState.invViewProj = invViewProj || renderCameraState.invViewProj;
+        renderCameraState.w = w;
+        renderCameraState.h = h;
+        renderCameraState.valid = Boolean(invViewProj);
+
+        return { eye: [eyeX, eyeY, eyeZ], target: [tx, ty, tz], viewProj };
+      }
+
+      function render3DWorld(cam, w, h) {
+        if (!engine3d.ready) return;
+        const gl = engine3d.gl;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const gw = Math.max(1, Math.floor(w * dpr));
+        const gh = Math.max(1, Math.floor(h * dpr));
+        if (glCanvas.width !== gw || glCanvas.height !== gh) {
+          glCanvas.width = gw;
+          glCanvas.height = gh;
+        }
+
+        // Dynamic sky + storm darkening + lightning tint
+        const lightTheme = state.themeIsLight;
+        let skyR = lightTheme ? 0.52 : 0.065;
+        let skyG = lightTheme ? 0.72 : 0.105;
+        let skyB = lightTheme ? 0.90 : 0.165;
+        if (state.tornadoActive) {
+          const stormT = Math.min(1, 0.3 + state.efIndex * 0.17);
+          skyR = skyR * (1 - stormT) + 0.045 * stormT;
+          skyG = skyG * (1 - stormT) + 0.075 * stormT;
+          skyB = skyB * (1 - stormT) + 0.105 * stormT;
+        }
+        if (state.lightningFlash > 0.05) {
+          const fl = Math.min(0.85, state.lightningFlash * 0.72);
+          skyR = skyR * (1 - fl) + 0.85 * fl;
+          skyG = skyG * (1 - fl) + 0.92 * fl;
+          skyB = skyB * (1 - fl) + 1.0 * fl;
+        }
+
+        const fogNear = state.tornadoActive ? Math.max(240, 620 - state.efIndex * 55) : 780;
+        const fogFar = state.tornadoActive ? Math.max(1250, 2100 - state.efIndex * 140) : 2550;
+        const ambientBoost = lightTheme ? 0.16 : 0.04;
+
+        gl.viewport(0, 0, gw, gh);
+        gl.clearColor(skyR, skyG, skyB, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+
+        const sp = engine3d.solidProg;
+        gl.useProgram(sp.prog);
+        gl.uniformMatrix4fv(sp.u.uViewProj, false, cam.viewProj);
+        gl.uniform3f(sp.u.uSunDir, 0.45, 0.82, 0.35);
+        gl.uniform3f(sp.u.uCamPos, cam.eye[0], cam.eye[1], cam.eye[2]);
+        gl.uniform3f(sp.u.uFogColor, skyR, skyG, skyB);
+        gl.uniform1f(sp.u.uFogNear, fogNear);
+        gl.uniform1f(sp.u.uFogFar, fogFar);
+        gl.uniform1f(sp.u.uAmbientBoost, ambientBoost);
+
+        let boundMesh = null;
+        function bindSolidMesh(mesh) {
+          if (boundMesh === mesh) return;
+          boundMesh = mesh;
+          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+          gl.enableVertexAttribArray(sp.a.aPos);
+          gl.vertexAttribPointer(sp.a.aPos, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+          gl.enableVertexAttribArray(sp.a.aNorm);
+          gl.vertexAttribPointer(sp.a.aNorm, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+        }
+
+        function drawSolid(meshName, modelMat, rgb, alpha = 1.0, emissive = 0.0) {
+          const mesh = engine3d.meshes[meshName];
+          bindSolidMesh(mesh);
+          gl.uniformMatrix4fv(sp.u.uModel, false, modelMat);
+          gl.uniform4f(sp.u.uColor, rgb[0], rgb[1], rgb[2], alpha);
+          gl.uniform1f(sp.u.uEmissive, emissive);
+          gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+        }
+
+        const C_STEEL = [0.58, 0.64, 0.72];
+        const C_DARK_STEEL = [0.24, 0.29, 0.37];
+        const C_WHITE = [0.94, 0.96, 0.98];
+        const C_SILVER = [0.80, 0.84, 0.90];
+        const C_CONCRETE = [0.34, 0.40, 0.48];
+        const C_GOLD = [0.98, 0.80, 0.22];
+
+        // 1. Valley terrain floor & grid parcel contrast patches (single-sided upward quads)
+        const earthCol = lightTheme ? [0.42, 0.56, 0.38] : [0.09, 0.16, 0.12];
+        const patchCol = lightTheme ? [0.37, 0.50, 0.34] : [0.11, 0.19, 0.14];
+        drawSolid("quad", m4TRS(PLAZA_X, -2.2, PLAZA_Y, 0, 0, 0, 4800, 1, 3800), earthCol);
+        for (let gx = 0; gx < 6; gx++) {
+          for (let gz = 0; gz < 4; gz++) {
+            if ((gx + gz) % 2 === 0) {
+              drawSolid("quad", m4TRS(200 + gx * 400, -1.6, 200 + gz * 400, 0, 0, 0, 392, 1, 392), patchCol);
+            }
+          }
+        }
+
+        // 2. Distant horizon mountain ring
+        const mtnCol = lightTheme ? [0.28, 0.38, 0.34] : [0.08, 0.12, 0.16];
+        for (const m of HORIZON_MOUNTAINS) {
+          drawSolid("cone", m4TRS(m.x, -2.2, m.z, 0, m.rot, 0, m.w, m.h, m.w), mtnCol);
+        }
+
+        // 3. Roads from Global Dispatch Plaza to each Country Pad
+        const roadCol = lightTheme ? [0.36, 0.42, 0.49] : [0.17, 0.21, 0.27];
+        for (const c of COUNTRIES) {
+          const dx = c.cx - PLAZA_X;
+          const dz = c.cy - PLAZA_Y;
+          const len = Math.hypot(dx, dz);
+          const ang = -Math.atan2(dz, dx);
+          drawSolid("quad", m4TRS((PLAZA_X + c.cx) * 0.5, -0.4, (PLAZA_Y + c.cy) * 0.5, 0, ang, 0, len, 1, 34), roadCol);
+        }
+
+        // 4. Central Global Dispatch Plaza monument
+        const plazaCol = lightTheme ? [0.76, 0.81, 0.87] : [0.16, 0.21, 0.28];
+        drawSolid("cyl", m4TRS(PLAZA_X, -0.2, PLAZA_Y, 0, 0, 0, 256, 2.4, 256), plazaCol);
+        drawSolid("ring", m4TRS(PLAZA_X, 2.5, PLAZA_Y, 0, 0, 0, 128, 1, 128), [0.22, 0.74, 0.97], 0.9, 0.25);
+        // Dispatch command pedestal & rotating radar dish
+        drawSolid("cyl", m4TRS(PLAZA_X, 2.2, PLAZA_Y - 18, 0, 0, 0, 22, 8, 22), C_DARK_STEEL);
+        drawSolid("box", m4TRS(PLAZA_X, 13.4, PLAZA_Y - 18, 0, 0, 0, 14, 14, 10), [0.12, 0.18, 0.28]);
+        drawSolid("box", m4TRS(PLAZA_X, 15.4, PLAZA_Y - 12.6, 0, 0, 0, 10, 6, 1.5), [0.22, 0.74, 0.97], 1, 0.55);
+        drawSolid("cyl", m4TRS(PLAZA_X, 20.4, PLAZA_Y - 18, 0, 0, 0, 2.5, 10, 2.5), C_SILVER);
+        drawSolid("box", m4TRS(PLAZA_X, 31.4, PLAZA_Y - 18, 0, -state.simTime * 1.4, 0, 16, 5, 2), [0.22, 0.74, 0.97], 1, 0.35);
+
+        // 5. Country Pads & 3D Flagpoles
+        for (const c of COUNTRIES) {
+          const groundRgb = hexToRgb01(lightTheme ? c.groundLight : c.groundDark);
+          const accRgb = hexToRgb01(c.accent);
+          drawSolid("cyl", m4TRS(c.cx, -0.2, c.cy, 0, 0, 0, 420, 2.4, 420), groundRgb);
+          drawSolid("ring", m4TRS(c.cx, 2.5, c.cy, 0, 0, 0, 210, 1, 210), accRgb, 0.72, 0.15);
+
+          // Flagpole shaft & gold finial sphere
+          const fx = c.cx;
+          const fz = c.cy - 22;
+          drawSolid("cyl", m4TRS(fx, 2.2, fz, 0, 0, 0, 9, 4, 9), C_CONCRETE);
+          drawSolid("cyl", m4TRS(fx, 4.5, fz, 0, 0, 0, 2.8, 72, 2.8), C_SILVER);
+          drawSolid("sphere", m4TRS(fx, 78, fz, 0, 0, 0, 5.2, 5.2, 5.2), C_GOLD, 1, 0.15);
+        }
+
+        // 6. Scour trail craters on ground
+        for (const m of state.scourTrail) {
+          drawSolid("cyl", m4TRS(m.x, 2.3, m.z, 0, 0, 0, m.r * 1.9, 0.4, m.r * 1.9), [0.16, 0.12, 0.09], m.alpha * 0.85);
+        }
+
+        // 7. Destructible 3D Country Props & National Landmarks
+        for (const p of state.props) {
+          if (p.destroyed) continue;
+          const c = COUNTRY_BY_ID[p.countryId];
+          const acc = hexToRgb01(c.accent);
+          const x = p.x, z = p.y;
+
+          if (p.kind === "tree") {
+            drawSolid("cyl", m4TRS(x, 0, z, 0, 0, 0, 5.5, 18, 5.5), [0.45, 0.25, 0.10]);
+            const leafCol = c.id === "JPN" ? [0.96, 0.65, 0.82] : c.id === "ISR" ? [0.42, 0.62, 0.14] : [0.16, 0.72, 0.34];
+            drawSolid("sphere", m4TRS(x, 22, z, 0, 0, 0, p.w * 1.15, p.w * 1.05, p.w * 1.15), leafCol);
+            drawSolid("sphere", m4TRS(x + 4, 27, z - 3, 0, 0, 0, p.w * 0.8, p.w * 0.75, p.w * 0.8), leafCol);
+          } else if (p.kind === "landmark") {
+            if (c.id === "JPN") {
+              // Red 3D Torii Gate
+              const toriiRed = [0.85, 0.14, 0.14];
+              drawSolid("cyl", m4TRS(x - 12, 0, z, 0, 0, 0, 4.8, 36, 4.8), toriiRed);
+              drawSolid("cyl", m4TRS(x + 12, 0, z, 0, 0, 0, 4.8, 36, 4.8), toriiRed);
+              drawSolid("box", m4TRS(x, 36, z, 0, 0, 0, 42, 5.5, 6), toriiRed);
+              drawSolid("box", m4TRS(x, 40, z, 0, 0, 0, 46, 3, 7), [0.14, 0.16, 0.20]);
+              drawSolid("box", m4TRS(x, 25, z, 0, 0, 0, 32, 4, 4.5), toriiRed);
+            } else if (c.id === "FRA") {
+              // Tapered Iron Lattice Tower
+              drawSolid("box", m4TRS(x, 2, z, 0, 0, 0, 28, 4, 28), C_CONCRETE);
+              drawSolid("pyramid", m4TRS(x, 4, z, 0, Math.PI * 0.25, 0, 24, 52, 24), C_STEEL);
+              drawSolid("box", m4TRS(x, 24, z, 0, 0, 0, 15, 3, 15), C_DARK_STEEL);
+              drawSolid("cyl", m4TRS(x, 54, z, 0, 0, 0, 2.2, 16, 2.2), C_SILVER);
+            } else if (c.id === "UK") {
+              // Stone Clock Tower (Big Ben)
+              const stone = [0.78, 0.74, 0.66];
+              drawSolid("box", m4TRS(x, 22, z, 0, 0, 0, 18, 44, 18), stone);
+              drawSolid("box", m4TRS(x, 37, z, 0, 0, 0, 19, 10, 19), [0.96, 0.92, 0.70], 1, 0.25);
+              drawSolid("pyramid", m4TRS(x, 44, z, 0, Math.PI * 0.25, 0, 19, 22, 19), C_DARK_STEEL);
+            } else if (c.id === "USA") {
+              // Steel Observatory / Water Tower Landmark
+              drawSolid("cyl", m4TRS(x - 9, 0, z - 6, 0, 0, 0, 2.5, 24, 2.5), C_STEEL);
+              drawSolid("cyl", m4TRS(x + 9, 0, z + 6, 0, 0, 0, 2.5, 24, 2.5), C_STEEL);
+              drawSolid("cyl", m4TRS(x, 24, z, 0, 0, 0, 22, 16, 22), C_SILVER);
+              drawSolid("cone", m4TRS(x, 40, z, 0, 0, 0, 24, 11, 24), acc);
+            } else if (c.id === "DEU") {
+              // Timber Town Hall Tower
+              drawSolid("box", m4TRS(x, 18, z, 0, 0, 0, 24, 36, 22), [0.90, 0.88, 0.84]);
+              drawSolid("pyramid", m4TRS(x, 36, z, 0, Math.PI * 0.25, 0, 26, 18, 24), [0.76, 0.25, 0.08]);
+            } else {
+              // Sandstone Watchtower
+              drawSolid("box", m4TRS(x, 20, z, 0, 0, 0, 22, 40, 22), [0.89, 0.81, 0.67]);
+              drawSolid("box", m4TRS(x, 42, z, 0, 0, 0, 25, 5, 25), acc);
+            }
+          } else {
+            // Country house / barn
+            const wallCol = c.id === "USA" ? [0.72, 0.14, 0.14] : c.id === "ISR" ? [0.88, 0.81, 0.69] : [0.86, 0.89, 0.93];
+            const roofCol = c.id === "DEU" ? [0.76, 0.26, 0.06] : c.id === "JPN" ? [0.18, 0.24, 0.34] : [0.30, 0.36, 0.44];
+            drawSolid("box", m4TRS(x, p.h * 0.42, z, 0, 0, 0, p.w, p.h * 0.84, p.w * 0.88), wallCol);
+            drawSolid("pyramid", m4TRS(x, p.h * 0.84, z, 0, Math.PI * 0.25, 0, p.w * 1.12, p.h * 0.56, p.w * 0.98), roofCol);
+          }
+        }
+
+        // 8. 12 Authentic 3D Siren Towers (Opaque Structures Pass)
+        for (const s of state.sirens) {
+          const c = COUNTRY_BY_ID[s.countryId];
+          const acc = hexToRgb01(c.accent);
+          const x = s.x, z = s.y;
+
+          if (s.destroyed) {
+            drawSolid("cyl", m4TRS(x, 0.2, z, 0, 0, 0, 34, 1.5, 34), [0.16, 0.19, 0.23]);
+            drawSolid("cyl", m4TRS(x, 1.2, z, 0.25, 0.4, -0.35, 6.5, 16, 6.5), C_DARK_STEEL);
+            drawSolid("cyl", m4TRS(x + 12, 2.5, z + 6, 1.38, 0.5, 0.3, 4.5, 34, 4.5), C_STEEL);
+            continue;
+          }
+
+          // Concrete footing + anchor base
+          drawSolid("box", m4TRS(x, 2, z, 0, 0, 0, 26, 4, 26), C_CONCRETE);
+          drawSolid("box", m4TRS(x, 12, z + 5.5, 0, 0, 0, 11, 13, 6), C_DARK_STEEL);
+          const ledCol = s.active ? acc : s.rpm > 0.02 ? [0.98, 0.75, 0.14] : [0.13, 0.77, 0.37];
+          drawSolid("box", m4TRS(x, 14, z + 8.9, 0, 0, 0, 3.2, 3.2, 1.2), ledCol, 1, 0.5);
+
+          // Ground equipment per real siren model
+          if (s.visualType === "thunderbolt_1000t") {
+            // Iconic yellow ground blower + conduit riser pipe
+            drawSolid("box", m4TRS(x + 13, 10, z, 0, 0, 0, 11, 15, 10), [0.91, 0.70, 0.04]);
+            drawSolid("cyl", m4TRS(x + 5.2, 4, z, 0, 0, 0, 2.6, 56, 2.6), [0.91, 0.70, 0.04]);
+          } else if (s.visualType === "hormann_hls273") {
+            // Horizontal compressed air bunker tank on ground
+            drawSolid("cyl", m4TRS(x - 16, 8, z, 0, 0, Math.PI * 0.5, 9, 18, 9), C_STEEL);
+            drawSolid("box", m4TRS(x - 16, 4, z, 0, 0, 0, 15, 4, 11), C_DARK_STEEL);
+          }
+
+          const hpRatio = s.hp / s.maxHp;
+          const tiltZ = (1 - hpRatio) * 0.24 * Math.sin(state.simTime * 19);
+          const poleCol = s.visualType.startsWith("toa") || s.visualType === "ati_hpss32" ? C_WHITE : C_STEEL;
+
+          // Steel Mast
+          drawSolid("cyl", m4TRS(x, 4, z, 0, 0, tiltZ, 5.5, 58, 5.5), poleCol);
+
+          // Mid-pole Twin Battery Boxes for FS 2001-130
+          if (s.visualType === "fedsig_2001_130") {
+            drawSolid("box", m4TRS(x - 7.5, 34, z, 0, 0, tiltZ, 7, 11, 8), C_SILVER);
+            drawSolid("box", m4TRS(x + 7.5, 34, z, 0, 0, tiltZ, 7, 11, 8), C_SILVER);
+          }
+
+          // Hardware Head @ Y = 64
+          const hy = 64;
+          const rY = -s.rotorAngle;
+
+          if (s.visualType === "thunderbolt_1000t") {
+            drawSolid("box", m4TRS(x, hy, z, 0, rY, 0, 16, 12, 13), [0.98, 0.80, 0.08]);
+            const hornPosX = x + Math.cos(s.rotorAngle) * 20;
+            const hornPosZ = z + Math.sin(s.rotorAngle) * 20;
+            drawSolid("cone", m4TRS(hornPosX, hy, hornPosZ, 0, rY, Math.PI * 0.5, 16, 20, 16), [0.91, 0.70, 0.04]);
+          } else if (s.visualType === "fedsig_2001_130") {
+            drawSolid("box", m4TRS(x, hy - 7, z, 0, 0, 0, 12, 7, 12), C_DARK_STEEL);
+            drawSolid("cyl", m4TRS(x, hy - 3, z, 0, rY, 0, 14, 11, 14), C_SILVER);
+            const coneX = x + Math.cos(s.rotorAngle) * 21;
+            const coneZ = z + Math.sin(s.rotorAngle) * 21;
+            drawSolid("cone", m4TRS(coneX, hy + 2, coneZ, 0, rY, Math.PI * 0.5, 18, 22, 18), C_WHITE);
+          } else if (s.visualType === "carter_4hp") {
+            drawSolid("box", m4TRS(x, hy, z, 0, 0, 0, 10, 10, 10), C_DARK_STEEL);
+            drawSolid("cyl", m4TRS(x - 11, hy - 6, z, 0, 0, 0, 14, 15, 14), [0.09, 0.40, 0.20]);
+            drawSolid("cyl", m4TRS(x + 11, hy - 6, z, 0, 0, 0, 14, 15, 14), [0.09, 0.40, 0.20]);
+            drawSolid("cone", m4TRS(x - 11, hy + 9, z, 0, 0, 0, 17, 6, 17), [0.08, 0.50, 0.24]);
+            drawSolid("cone", m4TRS(x + 11, hy + 9, z, 0, 0, 0, 17, 6, 17), [0.08, 0.50, 0.24]);
+          } else if (s.visualType === "gents_tritone") {
+            drawSolid("cyl", m4TRS(x, hy - 9, z, 0, 0, 0, 16, 18, 16), [0.09, 0.40, 0.20]);
+            drawSolid("cyl", m4TRS(x, hy - 3, z, 0, 0, 0, 17.5, 4, 17.5), [0.06, 0.09, 0.16]);
+            drawSolid("cone", m4TRS(x, hy + 9, z, 0, 0, 0, 24, 10, 24), [0.08, 0.50, 0.24]);
+          } else if (s.visualType === "toa_tc651m") {
+            drawSolid("cyl", m4TRS(x, hy - 4, z, 0, 0, 0, 10, 14, 10), C_WHITE);
+            for (const ha of [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]) {
+              const hx = x + Math.cos(ha) * 18;
+              const hz = z + Math.sin(ha) * 18;
+              drawSolid("cone", m4TRS(hx, hy + 1, hz, 0, -ha, Math.PI * 0.5, 10, 14, 10), C_WHITE);
+            }
+            // Angled solar panel & Yagi mast
+            drawSolid("box", m4TRS(x, hy + 15, z, 0.42, 0.3, 0, 20, 1.8, 13), [0.11, 0.30, 0.85]);
+            drawSolid("cyl", m4TRS(x, hy + 15, z, 0, 0, 0, 2, 16, 2), C_SILVER);
+            drawSolid("box", m4TRS(x, hy + 27, z, 0, 0.4, 0, 14, 1.5, 1.5), C_SILVER);
+          } else if (s.visualType === "toa_line_array") {
+            drawSolid("box", m4TRS(x, hy + 4, z, 0, 0, 0, 11, 28, 11), C_SILVER);
+            for (let k = -6; k <= 12; k += 6) {
+              drawSolid("box", m4TRS(x, hy + k, z, 0, 0, 0, 14.5, 3.8, 14.5), C_DARK_STEEL);
+            }
+            drawSolid("box", m4TRS(x, hy + 20, z, 0, 0, 0, 22, 4, 12), C_WHITE);
+          } else if (s.visualType === "elektror_e57") {
+            drawSolid("cyl", m4TRS(x, hy - 7, z, 0, 0, 0, 14, 10, 14), C_DARK_STEEL);
+            drawSolid("cyl", m4TRS(x, hy - 1, z, 0, 0, 0, 13, 6, 13), C_SILVER);
+            drawSolid("cone", m4TRS(x, hy + 2, z, 0, 0, 0, 32, 14, 32), C_STEEL);
+          } else if (s.visualType === "hormann_hls273") {
+            drawSolid("sphere", m4TRS(x, hy + 1, z, 0, 0, 0, 15, 15, 15), C_DARK_STEEL);
+            for (const ha of [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]) {
+              const hx = x + Math.cos(ha) * 17;
+              const hz = z + Math.sin(ha) * 17;
+              drawSolid("cone", m4TRS(hx, hy + 1, hz, 0, -ha, Math.PI * 0.5, 11, 14, 11), C_SILVER);
+            }
+          } else if (s.visualType === "km_europ_8port") {
+            drawSolid("cyl", m4TRS(x, hy - 6, z, 0, 0, 0, 16, 15, 16), C_DARK_STEEL);
+            drawSolid("cyl", m4TRS(x, hy - 4, z, 0, 0, 0, 22, 2.5, 22), C_STEEL);
+            drawSolid("cyl", m4TRS(x, hy + 6, z, 0, 0, 0, 22, 2.5, 22), C_STEEL);
+            drawSolid("cone", m4TRS(x, hy + 8.5, z, 0, 0, 0, 24, 10, 24), C_SILVER);
+          } else if (s.visualType === "hormann_ecn2400") {
+            drawSolid("box", m4TRS(x, hy + 2, z, 0, 0, 0, 10, 26, 10), [0.12, 0.23, 0.54]);
+            for (let k = -7; k <= 11; k += 6) {
+              drawSolid("box", m4TRS(x, hy + k, z, 0, 0, 0, 26, 4.2, 14), [0.38, 0.65, 0.98]);
+            }
+          } else if (s.visualType === "hormann_ecn3000") {
+            drawSolid("box", m4TRS(x, hy + 2, z, 0, 0, 0, 12, 24, 12), C_SILVER);
+            for (let k = -6; k <= 8; k += 7) {
+              drawSolid("box", m4TRS(x, hy + k, z, 0, 0, 0, 28, 4.8, 16), C_WHITE);
+            }
+          } else {
+            // ATI Systems HPSS32 4 circular omni speaker discs
+            drawSolid("cyl", m4TRS(x, hy - 8, z, 0, 0, 0, 8, 26, 8), C_SILVER);
+            drawSolid("cyl", m4TRS(x, hy - 8, z, 0, 0, 0, 24, 3.6, 24), C_WHITE);
+            drawSolid("cyl", m4TRS(x, hy - 1, z, 0, 0, 0, 26, 3.6, 26), C_WHITE);
+            drawSolid("cyl", m4TRS(x, hy + 6, z, 0, 0, 0, 26, 3.8, 26), [0.92, 0.24, 0.24]);
+            drawSolid("cyl", m4TRS(x, hy + 13, z, 0, 0, 0, 24, 3.6, 24), C_WHITE);
+          }
+
+          // Top Emergency Strobe Beacon
+          const beaconActive = s.active || s.rpm > 0.15;
+          const pulse = beaconActive ? 0.5 + 0.5 * Math.sin(state.simTime * 11) : 0;
+          const strobeY = s.visualType.startsWith("toa") || s.visualType === "ati_hpss32" ? hy + 24 : hy + 18;
+          drawSolid(
+            "sphere",
+            m4TRS(x, strobeY, z, 0, 0, 0, 6 + pulse * 3, 6 + pulse * 3, 6 + pulse * 3),
+            beaconActive ? acc : C_DARK_STEEL,
+            1.0,
+            beaconActive ? 0.45 + pulse * 0.45 : 0.0
+          );
+        }
+
+        // 9. Opaque Player (Operator) & Orbiting 3D Debris
+        const px = state.player.x;
+        const pz = state.player.y;
+        if (!state.tornadoActive) {
+          const walkSwing = Math.hypot(state.player.vx, state.player.vy) > 10 ? Math.sin(state.simTime * 12) * 0.45 : 0;
+          const pa = state.player.angle;
+          // Left/Right legs & torso
+          drawSolid("box", m4TRS(px - Math.cos(pa) * 3.5, 5, pz + Math.sin(pa) * 3.5, walkSwing, pa, 0, 4.5, 10, 4.5), C_DARK_STEEL);
+          drawSolid("box", m4TRS(px + Math.cos(pa) * 3.5, 5, pz - Math.sin(pa) * 3.5, -walkSwing, pa, 0, 4.5, 10, 4.5), C_DARK_STEEL);
+          drawSolid("cyl", m4TRS(px, 10, pz, 0, pa, 0, 12, 13, 10), [0.22, 0.74, 0.97]);
+          drawSolid("sphere", m4TRS(px, 27, pz, 0, pa, 0, 9.5, 9.5, 9.5), C_WHITE);
+          drawSolid("cone", m4TRS(px, 29.5, pz, 0, pa, 0, 12.5, 6.5, 12.5), [0.96, 0.62, 0.04], 1, 0.15);
+        }
+
+        for (const d of state.debris) {
+          const dRgb = hexToRgb01(d.color);
+          drawSolid("box", m4TRS(d.x, d.elev, d.z, d.rotX, d.rotY, 0, d.size, d.size * 0.65, d.size), dRgb);
+        }
+
+        // 10. Textured Waving 3D Country Flags (Double-Sided)
+        gl.disable(gl.CULL_FACE);
+        if (sp.a.aNorm >= 0) gl.disableVertexAttribArray(sp.a.aNorm);
+        const fp = engine3d.flagProg;
+        gl.useProgram(fp.prog);
+        gl.uniformMatrix4fv(fp.u.uViewProj, false, cam.viewProj);
+        gl.uniform1f(fp.u.uTime, state.simTime);
+        gl.uniform3f(fp.u.uCamPos, cam.eye[0], cam.eye[1], cam.eye[2]);
+        gl.uniform3f(fp.u.uFogColor, skyR, skyG, skyB);
+        gl.uniform1f(fp.u.uFogNear, fogNear);
+        gl.uniform1f(fp.u.uFogFar, fogFar);
+
+        const fm = engine3d.meshes.flag;
+        if (fp.a.aPos >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, fm.posBuf);
+          gl.enableVertexAttribArray(fp.a.aPos);
+          gl.vertexAttribPointer(fp.a.aPos, 3, gl.FLOAT, false, 0, 0);
+        }
+        if (fp.a.aUV >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, fm.uvBuf);
+          gl.enableVertexAttribArray(fp.a.aUV);
+          gl.vertexAttribPointer(fp.a.aUV, 2, gl.FLOAT, false, 0, 0);
+        }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, fm.idxBuf);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1i(fp.u.uTex, 0);
+
+        for (const c of COUNTRIES) {
+          const distTorn = state.tornadoActive ? Math.hypot(c.cx - px, c.cy - pz) : 9999;
+          const wind = prefersReducedMotion ? 0.04 : distTorn < 340 ? 1.0 : 0.28;
+          const fx = c.cx + 1.2;
+          const fz = c.cy - 22;
+          const flagModel = m4TRS(fx, 61, fz, 0, -0.18, 0, 42, 28, 42);
+          gl.uniformMatrix4fv(fp.u.uModel, false, flagModel);
+          gl.uniform1f(fp.u.uWind, wind);
+          gl.bindTexture(gl.TEXTURE_2D, engine3d.flagTextures.get(c.id));
+          gl.drawElements(gl.TRIANGLES, fm.count, gl.UNSIGNED_SHORT, 0);
+        }
+
+        // 11. Translucent Volumetric Pass (Rotating Acoustic Beams, Shockwaves, 3D Tornado Vortex)
+        if (fp.a.aUV >= 0) gl.disableVertexAttribArray(fp.a.aUV);
+        gl.useProgram(sp.prog);
+        boundMesh = null;
+        gl.depthMask(false);
+
+        for (const s of state.sirens) {
+          if (s.destroyed || !s.rotates || s.rpm <= 0.08) continue;
+          const c = COUNTRY_BY_ID[s.countryId];
+          const acc = hexToRgb01(c.accent);
+          const beamAlpha = Math.min(0.45, 0.14 + s.rpm * 0.28);
+          drawSolid("beam", m4TRS(s.x, 64, s.y, 0, -s.rotorAngle, 0, 175, 76, 76), acc, beamAlpha, 0.55);
+        }
+
+        for (const wave of state.waves) {
+          const wRgb = hexToRgb01(wave.color);
+          drawSolid("ring", m4TRS(wave.x, wave.y, wave.z, 0, 0, 0, wave.r, 1, wave.r), wRgb, wave.alpha * 0.72, 0.6);
+        }
+
+        if (state.tornadoActive) {
+          const tier = EF_TIERS[state.efIndex];
+          const surgeBoost = state.surging ? 1.16 : 1.0;
+          const baseW = tier.funnelW * surgeBoost;
+          const totalH = 165 + state.efIndex * 24;
+          const leanX = Math.max(-34, Math.min(34, -state.player.vx * 0.065));
+          const leanZ = Math.max(-34, Math.min(34, -state.player.vy * 0.065));
+
+          // Ground suction indicator & swirling dust collar
+          const ringCol = state.surging ? [0.98, 0.45, 0.09] : [0.58, 0.64, 0.72];
+          drawSolid("ring", m4TRS(px, 2.8, pz, 0, 0, 0, tier.suctionR, 1, tier.suctionR), ringCol, 0.52, 0.35);
+          drawSolid("cyl", m4TRS(px, 2.3, pz, 0, state.simTime * 5, 0, baseW * 2.2, 8, baseW * 2.2), [0.28, 0.23, 0.18], 0.55);
+
+          // 18 stacked translucent spiraling frustum funnel layers
+          const layers = 18;
+          for (let i = 0; i < layers; i++) {
+            const frac = i / (layers - 1);
+            const yBot = 2 + frac * totalH;
+            const segH = totalH / layers + 2.5;
+            const rad = baseW * (0.48 + frac * frac * 1.45);
+            const wobX = Math.sin(state.simTime * 9.5 + i * 0.62) * (2.5 + frac * 10);
+            const wobZ = Math.cos(state.simTime * 8.2 + i * 0.54) * (2.5 + frac * 10);
+            const lx = px + leanX * frac + wobX;
+            const lz = pz + leanZ * frac + wobZ;
+            const shade = 0.56 - frac * 0.24;
+            const vCol = state.surging ? [shade + 0.16, shade * 0.92, shade * 0.78] : [shade, shade + 0.04, shade + 0.10];
+            drawSolid(
+              "funnel",
+              m4TRS(lx, yBot, lz, 0, state.simTime * (4.5 - frac * 2.0) + i * 0.4, 0, rad, segH, rad),
+              vCol,
+              0.46 - frac * 0.12,
+              state.surging ? 0.15 : 0.04
+            );
+          }
+
+          // Multi-lobe Supercell Wall Cloud crown overhead
+          const cloudY = totalH + 14;
+          const cx = px + leanX;
+          const cz = pz + leanZ;
+          for (let k = 0; k < 7; k++) {
+            const ang = (k / 7) * Math.PI * 2 + state.simTime * 0.45;
+            const cr = k === 0 ? 0 : baseW * 1.35;
+            const sx = cx + Math.cos(ang) * cr;
+            const sz = cz + Math.sin(ang) * cr;
+            const cw = k === 0 ? baseW * 3.4 : baseW * 2.1;
+            drawSolid("sphere", m4TRS(sx, cloudY, sz, 0, 0, 0, cw, baseW * 0.95, cw), [0.16, 0.20, 0.27], 0.72);
+          }
+
+          // 3D Lightning bolt from wall cloud down to earth at EF3+
+          if (state.lightningFlash > 0.25) {
+            let lx = cx - 12, lz = cz + 6;
+            for (let b = 0; b < 5; b++) {
+              const by0 = cloudY - (b / 5) * cloudY;
+              const nx = cx + Math.sin(b * 2.3 + state.simTime * 20) * 18;
+              const nz = cz + Math.cos(b * 1.9 + state.simTime * 20) * 18;
+              drawSolid("box", m4TRS((lx + nx) * 0.5, by0 - cloudY * 0.1, (lz + nz) * 0.5, 0.2, 0.4, 0.2, 3.8, cloudY * 0.23, 3.8), [0.85, 0.95, 1.0], state.lightningFlash, 1.0);
+              lx = nx; lz = nz;
+            }
+          }
+        }
+
+        gl.depthMask(true);
+      }
+
+      function drawMiniRadar(viewW, viewH) {
+        const r = getRadarRect(viewW, viewH);
+        ctx.save();
+        ctx.fillStyle = "rgba(13, 19, 28, 0.85)";
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.6)";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        for (const c of COUNTRIES) {
+          const mx = r.x + (c.cx / WORLD_W) * r.w;
+          const my = r.y + (c.cy / WORLD_H) * r.h;
+          ctx.fillStyle = "rgba(148, 163, 184, 0.25)";
+          ctx.beginPath();
+          ctx.arc(mx, my, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const s of state.sirens) {
+          const sx = r.x + (s.x / WORLD_W) * r.w;
+          const sy = r.y + (s.y / WORLD_H) * r.h;
+          if (s.destroyed) {
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(sx - 2, sy - 2, 4, 4);
+          } else {
+            ctx.fillStyle = s.active ? COUNTRY_BY_ID[s.countryId].accent : "#22c55e";
+            ctx.beginPath();
+            ctx.arc(sx, sy, s.active ? 4 : 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Camera 3D facing FOV wedge on radar
+        const px = r.x + (state.player.x / WORLD_W) * r.w;
+        const py = r.y + (state.player.y / WORLD_H) * r.h;
+        const lookAngle2D = Math.atan2(-Math.cos(state.camera.yaw), -Math.sin(state.camera.yaw));
+        ctx.fillStyle = "rgba(56, 189, 248, 0.26)";
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.arc(px, py, 20, lookAngle2D - 0.42, lookAngle2D + 0.42);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = state.tornadoActive ? "#f97316" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 12px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(r.w < 165 ? "RADAR (TAP)" : "RADAR (CLICK TO JUMP)", r.x + 6, r.y + 15);
+        ctx.restore();
+      }
+
+      function renderHudOverlay(cam, w, h) {
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.max(1, Math.floor(w * dpr));
+          canvas.height = Math.max(1, Math.floor(h * dpr));
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const vp = cam.viewProj;
+
+        function drawPill(px, py, text, textColor, bg = "rgba(13, 19, 28, 0.80)", border = "rgba(148, 163, 184, 0.35)") {
+          ctx.font = "bold 12px system-ui, sans-serif";
+          const tw = ctx.measureText(text).width;
+          const bw = tw + 14;
+          const bh = 20;
+          if (px < -bw || px > w + bw || py < -bh || py > h + bh) return px;
+          const drawX = Math.max(bw * 0.5 + 8, Math.min(w - bw * 0.5 - 8, px));
+          const drawY = Math.max(bh * 0.5 + 6, Math.min(h - bh * 0.5 - 6, py));
+          ctx.fillStyle = bg;
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(drawX - bw * 0.5, drawY - bh * 0.5, bw, bh, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = textColor;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, drawX, drawY + 0.5);
+          return drawX;
+        }
+
+        // Global Dispatch Plaza Marker (when near center)
+        if (Math.hypot(PLAZA_X - state.camera.x, PLAZA_Y - state.camera.y) < 700) {
+          const p = project3D(PLAZA_X, 46, PLAZA_Y - 18, vp, w, h);
+          if (p) drawPill(p.x, p.y, "GLOBAL DISPATCH PLAZA", "#e2e8f0");
+        }
+
+        // Nearby Country Zone Banners (cleanly above each country's flagpole finial)
+        for (const c of COUNTRIES) {
+          if (Math.hypot(c.cx - state.camera.x, c.cy - state.camera.y) > 950) continue;
+          const pos = project3D(c.cx, 92, c.cy - 22, vp, w, h);
+          if (pos) {
+            drawPill(pos.x, pos.y, `${c.name.toUpperCase()} · ${c.code}`, c.accent);
+          }
+        }
+
+        // Nearby 3D Siren Model Name Pills & Health Bars
+        for (const s of state.sirens) {
+          if (Math.hypot(s.x - state.camera.x, s.y - state.camera.y) > 780) continue;
+          const c = COUNTRY_BY_ID[s.countryId];
+          const topY = s.destroyed ? 18 : 92;
+          const pos = project3D(s.x, topY, s.y, vp, w, h);
+          if (!pos) continue;
+
+          if (s.destroyed) {
+            drawPill(pos.x, pos.y, `${s.shortName} (DESTROYED)`, "#f87171");
+          } else {
+            const barX = drawPill(
+              pos.x,
+              pos.y - 12,
+              s.shortName,
+              "#f8fafc",
+              "rgba(13, 19, 28, 0.78)",
+              s.active ? c.accent : "rgba(148, 163, 184, 0.3)"
+            );
+            if (s.hp < s.maxHp || s.active || s.rpm > 0.02) {
+              const hpRatio = s.hp / s.maxHp;
+              ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+              ctx.fillRect(barX - 24, pos.y + 1, 48, 6);
+              ctx.fillStyle = hpRatio > 0.6 ? "#22c55e" : hpRatio > 0.3 ? "#f59e0b" : "#ef4444";
+              ctx.fillRect(barX - 23, pos.y + 2, Math.round(46 * hpRatio), 4);
+            }
+          }
+        }
+
+        // Player / Tornado 3D Overhead Badge
+        const tier = EF_TIERS[state.efIndex];
+        const badgeWorldY = state.tornadoActive ? 178 + state.efIndex * 24 : 40;
+        const pPos = project3D(state.player.x, badgeWorldY, state.player.y, vp, w, h);
+        if (pPos) {
+          const minBadgeY = w >= 768 ? 50 : 28;
+          const clampY = Math.max(minBadgeY, pPos.y);
+          if (state.tornadoActive) {
+            drawPill(pPos.x, clampY, `${tier.rating}${state.surging ? " SURGE" : ""} TORNADO`, "#fb923c", "rgba(13, 19, 28, 0.86)", "#f97316");
+          } else {
+            drawPill(pPos.x, clampY, "OPERATOR", "#38bdf8");
+          }
+        }
+
+        drawMiniRadar(w, h);
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(hFromRect(rect)));
+        const cam = computeCameraFrame(w, h);
+        render3DWorld(cam, w, h);
+        renderHudOverlay(cam, w, h);
+      }
+
+      function hFromRect(rect) {
+        return rect.height;
+      }
+
+      // Main animation loop + Modern Web Guidance background/off-screen pausing
+      let lastFrame = performance.now();
+      let rafId = null;
+
+      function frame(now) {
+        if (isRenderingPaused) {
+          rafId = null;
+          return;
+        }
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+        lastFrame = now;
+        stepSimulation(dt);
+        renderScene();
+        rafId = requestAnimationFrame(frame);
+      }
+
+      function updateRenderPauseState(paused) {
+        isRenderingPaused = paused;
+        if (!paused && rafId === null) {
+          lastFrame = performance.now();
+          rafId = requestAnimationFrame(frame);
+        }
+      }
+
+      if (stageWrap) {
+        stageWrap.addEventListener("contentvisibilityautostatechange", (event) => {
+          updateRenderPauseState(Boolean(event.skipped) || document.hidden);
+        });
+      }
+      document.addEventListener("visibilitychange", () => {
+        updateRenderPauseState(document.hidden);
+      });
+
+      // Expose controlled test/inspection hook on window for automated verification
+      window.__WORLD_SIREN_GAME__ = {
+        state,
+        toggleCountrySirens,
+        toggleTornadoMode,
+        rebuildWorld,
+        cycleCameraPreset,
+        isWebGL: engine3d.ready
+      };
+
+      syncHud();
+      showAlert("3D DISPATCH ONLINE", "Right-drag or Q/R to orbit 3D · Click any tower or press T for Tornado!", "#38bdf8", false);
+      rafId = requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
