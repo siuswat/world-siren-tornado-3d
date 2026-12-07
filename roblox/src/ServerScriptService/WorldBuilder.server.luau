@@ -384,10 +384,10 @@ local function addFlaredHorn(
 	addCylAlongDir(baseName .. "_Rim", startPos + d * (length - 0.12), d, 0.22, mouthDiam * 1.07, rimColor, Enum.Material.Metal, parentFolder)
 	addCylAlongDir(
 		baseName .. "_MouthDark",
-		startPos + d * (length - 0.08),
+		startPos + d * (length + 0.02),
 		d,
-		0.16,
-		mouthDiam * 0.84,
+		0.14,
+		mouthDiam * 0.86,
 		Color3.fromRGB(16, 20, 26),
 		Enum.Material.SmoothPlastic,
 		parentFolder
@@ -396,7 +396,7 @@ local function addFlaredHorn(
 		createPart({
 			Name = baseName .. "_PhasePlug",
 			Size = Vector3.new(mouthDiam * 0.32, mouthDiam * 0.32, mouthDiam * 0.32),
-			Position = startPos + d * (length - mouthDiam * 0.10),
+			Position = startPos + d * (length + 0.12),
 			Shape = Enum.PartType.Ball,
 			Color = rimColor,
 			Material = Enum.Material.Metal,
@@ -499,131 +499,211 @@ local function buildSirenHeadGeometry(
 	pivotPos: Vector3,
 	parentFolder: Folder,
 	accentColor: Color3
-)
+): number
 	local fwd = Vector3.new(0, 0, -1)
 	local back = Vector3.new(0, 0, 1)
 	local darkCol = Color3.fromRGB(22, 26, 34)
 	local steelCol = Color3.fromRGB(98, 106, 118)
 	local silverCol = Color3.fromRGB(196, 204, 214)
+	local headTopY = 2.5
+	local beamOffsetY = 0.5
 
 	if visualType == "thunderbolt_1000t" then
-		-- Yellow Federal Signal Thunderbolt 1000T turntable + chopper box + flared rectangular horn + splitter vane
+		-- Yellow Federal Signal Thunderbolt 1000T square rotator + chopper box + blower intake + flared horn + 3 jailbars
 		createPart({
-			Name = "HeadTurntable",
-			Size = Vector3.new(0.9, 3.6, 3.6),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Name = "HeadCollar",
+			Size = Vector3.new(0.45, 2.8, 2.8),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 2.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = steelCol,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "HeadRotatorBox",
+			Size = Vector3.new(3.0, 1.4, 3.0),
+			Position = pivotPos - Vector3.new(0, 1.5, 0),
+			Color = Color3.fromRGB(214, 166, 24),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
 			Name = "HeadChopperBox",
-			Size = Vector3.new(3.6, 2.8, 3.6),
-			Position = pivotPos,
+			Size = Vector3.new(3.4, 2.8, 3.2),
+			Position = pivotPos + Vector3.new(0, 0.2, 0.2),
 			Color = Color3.fromRGB(242, 196, 44),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addCylAlongDir("ThunderboltIntake", pivotPos + Vector3.new(0, 0, 1.5), back, 1.4, 2.5, darkCol, Enum.Material.Metal, parentFolder)
-		addRectHorn(parentFolder, "ThunderboltHorn", pivotPos + Vector3.new(0, 0.2, -1.6), fwd, 5.2, 4.0, 3.5, Color3.fromRGB(234, 184, 34), Color3.fromRGB(190, 148, 22))
-		createPart({
-			Name = "ThunderboltSplitterVane",
-			Size = Vector3.new(0.28, 2.8, 1.2),
-			Position = pivotPos + Vector3.new(0, 0.2, -6.5),
-			Color = Color3.fromRGB(234, 184, 34),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
+		addCylAlongDir("ThunderboltBlowerTube", pivotPos + Vector3.new(0, 0.2, 1.6), back, 1.2, 2.4, steelCol, Enum.Material.Metal, parentFolder)
+		addCylAlongDir("ThunderboltIntake", pivotPos + Vector3.new(0, 0.2, 2.7), back, 0.3, 2.1, darkCol, Enum.Material.Metal, parentFolder)
+		addRectHorn(parentFolder, "ThunderboltHorn", pivotPos + Vector3.new(0, 0.2, -1.4), fwd, 5.8, 4.0, 3.6, Color3.fromRGB(234, 184, 34), Color3.fromRGB(190, 148, 22))
+		for barIdx = -1, 1 do
+			createPart({
+				Name = "ThunderboltJailbar_" .. tostring(barIdx + 2),
+				Size = Vector3.new(0.16, 3.1, 0.16),
+				Position = pivotPos + Vector3.new(barIdx * 1.1, 0.2, -7.25),
+				Color = Color3.fromRGB(234, 184, 34),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		headTopY = 1.6
 	elseif visualType == "fedsig_2001_130" then
-		-- Federal Signal 2001-130 rotator gearbox + brushed stator drum + rear screen + curved white projector cone
+		-- Federal Signal 2001-130 rotator gearbox + twin yoke arms + stator drum + rear screen + open white projector cone (no phase plug)
 		createPart({
 			Name = "RotatorBox",
-			Size = Vector3.new(2.8, 2.4, 2.8),
-			Position = pivotPos - Vector3.new(0, 1.4, 0),
+			Size = Vector3.new(2.8, 1.8, 2.8),
+			Position = pivotPos - Vector3.new(0, 1.6, 0),
 			Color = Color3.fromRGB(82, 88, 98),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addCylAlongDir("RotorDrum", pivotPos + Vector3.new(0, 0.5, 1.4), fwd, 3.2, 3.4, Color3.fromRGB(210, 216, 224), Enum.Material.Metal, parentFolder)
-		addCylAlongDir("IntakeScreen", pivotPos + Vector3.new(0, 0.5, 1.4), back, 0.7, 2.7, darkCol, Enum.Material.Metal, parentFolder)
-		addFlaredHorn(parentFolder, "ProjectorCone", pivotPos + Vector3.new(0, 0.5, -1.5), fwd, 5.2, 4.4, Color3.fromRGB(246, 248, 250), Color3.fromRGB(184, 192, 202), true)
+		for ySide = -1, 1, 2 do
+			createPart({
+				Name = "YokeArm_" .. tostring(ySide),
+				Size = Vector3.new(0.4, 2.2, 0.9),
+				Position = pivotPos + Vector3.new(ySide * 1.6, -0.4, 0),
+				Color = steelCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addCylAlongDir("RotorDrum", pivotPos + Vector3.new(0, 0.6, 1.5), fwd, 3.0, 3.4, Color3.fromRGB(218, 222, 228), Enum.Material.Metal, parentFolder)
+		addCylAlongDir("IntakeScreen", pivotPos + Vector3.new(0, 0.6, 1.5), back, 0.6, 2.7, darkCol, Enum.Material.Metal, parentFolder)
+		addFlaredHorn(parentFolder, "ProjectorCone", pivotPos + Vector3.new(0, 0.6, -1.4), fwd, 5.4, 4.5, Color3.fromRGB(244, 242, 236), steelCol, false)
+		headTopY = 2.3
 	elseif visualType == "eows_612" then
-		-- Federal Signal EOWS*612 (SiraTone): Dynapac rotator drum + tall dark-gray box + 6 vertically stacked DR-42 circular horns
+		-- Federal Signal EOWS*612 (SiraTone): Dynapac K-25 rotator + light-slate rectangular housing + 6 large DR-42 circular horns (2 cols x 3 rows)
 		createPart({
 			Name = "SiraToneRotatorDrum",
-			Size = Vector3.new(1.6, 3.8, 3.8),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(1.8, 3.4, 3.4),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(66, 74, 86),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
+			Name = "SiraToneCollectorRing",
+			Size = Vector3.new(0.45, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = silverCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
 			Name = "SiraToneCabinet",
-			Size = Vector3.new(3.6, 7.6, 3.0),
-			Position = pivotPos + Vector3.new(0, 2.6, 0.5),
-			Color = Color3.fromRGB(92, 100, 112),
+			Size = Vector3.new(5.1, 7.4, 1.8),
+			Position = pivotPos + Vector3.new(0, 3.3, 0.55),
+			Color = Color3.fromRGB(168, 178, 190),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "SiraToneBafflePlate",
+			Size = Vector3.new(4.8, 7.0, 0.2),
+			Position = pivotPos + Vector3.new(0, 3.3, -0.38),
+			Color = Color3.fromRGB(58, 68, 82),
 			Material = Enum.Material.SmoothPlastic,
 			Parent = parentFolder,
 		})
 		createPart({
 			Name = "SiraToneRoofCap",
-			Size = Vector3.new(4.0, 0.5, 3.4),
-			Position = pivotPos + Vector3.new(0, 6.5, 0.5),
-			Color = Color3.fromRGB(134, 142, 154),
+			Size = Vector3.new(5.5, 0.4, 2.1),
+			Position = pivotPos + Vector3.new(0, 7.22, 0.55),
+			Color = silverCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		for hIdx = 1, 6 do
-			local hy = -0.35 + (hIdx - 1) * 1.18
-			addFlaredHorn(
-				parentFolder,
-				"EOWSHorn_" .. tostring(hIdx),
-				pivotPos + Vector3.new(0, hy, -0.9),
-				fwd,
-				2.3,
-				1.38,
-				Color3.fromRGB(224, 228, 234),
-				steelCol,
-				true
-			)
+		for eSide = -1, 1, 2 do
+			createPart({
+				Name = "SiraToneEyeBolt_" .. tostring(eSide),
+				Size = Vector3.new(0.45, 0.55, 0.45),
+				Position = pivotPos + Vector3.new(eSide * 1.8, 7.62, 0.55),
+				Color = darkCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
 		end
+		local hornCount = 0
+		for col = -1, 1, 2 do
+			for row = 0, 2 do
+				hornCount += 1
+				local hx = col * 1.28
+				local hy = 1.0 + row * 2.35
+				addFlaredHorn(
+					parentFolder,
+					"EOWSHorn_" .. tostring(hornCount),
+					pivotPos + Vector3.new(hx, hy, -0.35),
+					fwd,
+					2.85,
+					2.40,
+					Color3.fromRGB(224, 230, 238),
+					steelCol,
+					true
+				)
+			end
+		end
+		headTopY = 7.4
+		beamOffsetY = 3.3
 	elseif visualType == "aca_p50" then
-		-- ACA Penetrator-50 (P-50): Heavy chain rotator + 8/12-port stator + colossal fiberglass mega-horn + conical rear motor cover
+		-- ACA Penetrator-50 (P-50): Turntable + gearbox + twin cradle yoke + colossal open fiberglass mega-horn (no plug) + rear 50 HP motor cone
+		createPart({
+			Name = "P50TurntableRing",
+			Size = Vector3.new(0.5, 4.4, 4.4),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 2.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
 		createPart({
 			Name = "P50RotatorGearbox",
-			Size = Vector3.new(1.8, 4.6, 4.6),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(3.8, 1.6, 3.8),
+			Position = pivotPos - Vector3.new(0, 1.6, 0),
 			Color = Color3.fromRGB(62, 68, 78),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addCylAlongDir("P50ChopperStator", pivotPos + Vector3.new(0, 0.5, 1.4), fwd, 3.2, 4.2, Color3.fromRGB(72, 80, 92), Enum.Material.Metal, parentFolder)
+		for ySide = -1, 1, 2 do
+			createPart({
+				Name = "P50YokeArm_" .. tostring(ySide),
+				Size = Vector3.new(0.5, 2.5, 1.2),
+				Position = pivotPos + Vector3.new(ySide * 2.1, -0.3, 0),
+				Color = steelCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addCylAlongDir("P50ChopperStator", pivotPos + Vector3.new(0, 0.8, 1.4), fwd, 2.8, 4.2, Color3.fromRGB(72, 80, 92), Enum.Material.Metal, parentFolder)
 		addFlaredHorn(
 			parentFolder,
 			"P50MegaHorn",
-			pivotPos + Vector3.new(0, 0.5, -1.6),
+			pivotPos + Vector3.new(0, 0.8, -1.4),
 			fwd,
-			6.6,
-			5.8,
-			Color3.fromRGB(218, 224, 232),
-			Color3.fromRGB(142, 150, 162),
-			true
+			6.8,
+			6.0,
+			Color3.fromRGB(224, 228, 234),
+			steelCol,
+			false
 		)
-		-- Iconic rear conical fiberglass 50 HP Doerr Electric motor shroud (tapers toward +Z rear)
-		addCylAlongDir("P50MotorCone1", pivotPos + Vector3.new(0, 0.5, 1.2), back, 1.6, 4.0, Color3.fromRGB(98, 106, 118), Enum.Material.Metal, parentFolder)
-		addCylAlongDir("P50MotorCone2", pivotPos + Vector3.new(0, 0.5, 2.7), back, 1.5, 2.8, Color3.fromRGB(116, 124, 136), Enum.Material.Metal, parentFolder)
-		addCylAlongDir("P50MotorIntake", pivotPos + Vector3.new(0, 0.5, 4.1), back, 0.7, 1.6, darkCol, Enum.Material.Metal, parentFolder)
+		addCylAlongDir("P50MotorCone1", pivotPos + Vector3.new(0, 0.8, 1.3), back, 1.2, 4.0, Color3.fromRGB(142, 152, 166), Enum.Material.SmoothPlastic, parentFolder)
+		addCylAlongDir("P50MotorCone2", pivotPos + Vector3.new(0, 0.8, 2.4), back, 1.2, 3.1, Color3.fromRGB(152, 162, 174), Enum.Material.SmoothPlastic, parentFolder)
+		addCylAlongDir("P50MotorCone3", pivotPos + Vector3.new(0, 0.8, 3.5), back, 1.2, 2.2, Color3.fromRGB(162, 172, 184), Enum.Material.SmoothPlastic, parentFolder)
+		addCylAlongDir("P50MotorCone4", pivotPos + Vector3.new(0, 0.8, 4.6), back, 1.0, 1.4, steelCol, Enum.Material.Metal, parentFolder)
+		addCylAlongDir("P50MotorIntake", pivotPos + Vector3.new(0, 0.8, 5.5), back, 0.4, 0.9, darkCol, Enum.Material.Metal, parentFolder)
+		headTopY = 2.9
+		beamOffsetY = 0.8
 	elseif visualType == "hor_siro_drone" then
-		-- H.O.R. Siro-Drone: 3-leg cast pedestal + finned dark-green motor barrel + slotted rotor + twin conical louver hoods + 4 tie-rods + intake dome
+		-- H.O.R. Siro-Drone: 3-leg cast pedestal + olive-gray motor + visible slotted rotor + compact twin louvers + 4 tie-rods + intake dome
 		for l = 1, 3 do
 			local ang = math.rad((l - 1) * 120)
 			createPart({
 				Name = "SiroLeg_" .. tostring(l),
-				Size = Vector3.new(0.45, 1.8, 0.45),
-				Position = pivotPos + Vector3.new(math.cos(ang) * 1.2, -1.1, math.sin(ang) * 1.2),
+				Size = Vector3.new(0.45, 1.5, 0.45),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.1, -1.1, math.sin(ang) * 1.1),
 				Color = steelCol,
 				Material = Enum.Material.Metal,
 				Parent = parentFolder,
@@ -631,181 +711,323 @@ local function buildSirenHeadGeometry(
 		end
 		createPart({
 			Name = "SiroMotorBarrel",
-			Size = Vector3.new(2.6, 2.6, 2.6),
+			Size = Vector3.new(2.4, 2.6, 2.6),
 			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(48, 88, 60),
+			Color = Color3.fromRGB(76, 108, 86),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
 			Name = "SiroRotorPorts",
 			Size = Vector3.new(1.5, 3.0, 3.0),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addConicalSkirt(parentFolder, "SiroLowerLouver", pivotPos + Vector3.new(0, 0.9, 0), 1.3, 6.2, 3.2, Color3.fromRGB(64, 112, 78), Color3.fromRGB(48, 86, 58))
-		addConicalSkirt(parentFolder, "SiroUpperLouver", pivotPos + Vector3.new(0, 2.2, 0), 1.4, 5.8, 2.8, Color3.fromRGB(78, 128, 92), Color3.fromRGB(48, 86, 58))
+		addConicalSkirt(parentFolder, "SiroLowerLouver", pivotPos + Vector3.new(0, 1.2, 0), 1.1, 4.6, 2.6, Color3.fromRGB(86, 120, 94), Color3.fromRGB(64, 92, 72))
+		addConicalSkirt(parentFolder, "SiroUpperLouver", pivotPos + Vector3.new(0, 2.6, 0), 1.3, 5.0, 2.4, Color3.fromRGB(96, 132, 106), Color3.fromRGB(64, 92, 72))
 		for r = 1, 4 do
 			local ang = math.rad((r - 1) * 90 + 45)
 			createPart({
 				Name = "SiroTieRod_" .. tostring(r),
-				Size = Vector3.new(0.24, 2.6, 0.24),
-				Position = pivotPos + Vector3.new(math.cos(ang) * 2.1, 2.1, math.sin(ang) * 2.1),
+				Size = Vector3.new(0.22, 2.4, 0.22),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.8, 2.2, math.sin(ang) * 1.8),
 				Color = silverCol,
 				Material = Enum.Material.Metal,
 				Parent = parentFolder,
 			})
 		end
 		createPart({
-			Name = "SiroIntakeCap",
-			Size = Vector3.new(2.2, 1.4, 2.2),
-			Position = pivotPos + Vector3.new(0, 3.9, 0),
-			Shape = Enum.PartType.Ball,
-			Color = steelCol,
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-	elseif visualType == "carter_4hp" then
-		-- Carter Brothers 4HP Double-Ended twin WWII shrouded rotors + intake cones + rain shield
-		addCylAlongDir("CarterMotorBarrel", pivotPos - Vector3.new(1.4, 0, 0), Vector3.xAxis, 2.8, 2.5, Color3.fromRGB(48, 54, 58), Enum.Material.Metal, parentFolder)
-		createPart({
-			Name = "CarterRotorLeft",
-			Size = Vector3.new(2.4, 3.5, 3.5),
-			CFrame = CFrame.new(pivotPos + Vector3.new(-2.5, 0.2, 0)),
-			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(46, 84, 54),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-		createPart({
-			Name = "CarterRotorRight",
-			Size = Vector3.new(2.4, 3.5, 3.5),
-			CFrame = CFrame.new(pivotPos + Vector3.new(2.5, 0.2, 0)),
-			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(46, 84, 54),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-		addFlaredHorn(parentFolder, "CarterHornLeft", pivotPos + Vector3.new(-3.2, 0.2, 0), Vector3.new(-1, 0, 0), 1.8, 2.6, Color3.fromRGB(38, 70, 44), steelCol, false)
-		addFlaredHorn(parentFolder, "CarterHornRight", pivotPos + Vector3.new(3.2, 0.2, 0), Vector3.new(1, 0, 0), 1.8, 2.6, Color3.fromRGB(38, 70, 44), steelCol, false)
-		createPart({
-			Name = "CarterRainHood",
-			Size = Vector3.new(8.0, 0.65, 4.0),
-			Position = pivotPos + Vector3.new(0, 2.2, 0),
-			Color = Color3.fromRGB(38, 70, 44),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-	elseif visualType == "gents_tritone" then
-		-- Gents of Leicester vertical slotted cast-iron 10/12/15-port bell housing + tiered conical weather cowl
-		createPart({
-			Name = "GentsStator",
-			Size = Vector3.new(3.4, 3.5, 3.5),
-			CFrame = CFrame.new(pivotPos) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(46, 86, 54),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-		createPart({
-			Name = "GentsPortsBand",
-			Size = Vector3.new(1.1, 3.7, 3.7),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Name = "SiroIntakeNeck",
+			Size = Vector3.new(0.7, 2.0, 2.0),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 4.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addConicalSkirt(parentFolder, "GentsHood", pivotPos + Vector3.new(0, 1.5, 0), 1.7, 5.8, 2.4, Color3.fromRGB(56, 102, 66), Color3.fromRGB(38, 70, 44))
+		createPart({
+			Name = "SiroIntakeCap",
+			Size = Vector3.new(2.2, 0.9, 2.2),
+			Position = pivotPos + Vector3.new(0, 4.6, 0),
+			Shape = Enum.PartType.Ball,
+			Color = Color3.fromRGB(86, 120, 94),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		headTopY = 5.05
+	elseif visualType == "carter_4hp" then
+		-- Carter Brothers 4HP Double-Ended: saddle + horizontal cast-iron motor + twin coaxial slotted rotors + end intakes + pitched WWII rain hood
+		createPart({
+			Name = "CarterSaddle",
+			Size = Vector3.new(2.2, 1.4, 1.8),
+			Position = pivotPos - Vector3.new(0, 1.1, 0),
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addCylAlongDir("CarterMotorBarrel", pivotPos - Vector3.new(1.4, 0, 0), Vector3.xAxis, 2.8, 2.4, Color3.fromRGB(60, 86, 68), Enum.Material.Metal, parentFolder)
+		createPart({
+			Name = "CarterRotorLeft",
+			Size = Vector3.new(1.8, 3.4, 3.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(-2.2, 0.2, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(56, 96, 66),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "CarterPortsLeft",
+			Size = Vector3.new(0.75, 3.6, 3.6),
+			CFrame = CFrame.new(pivotPos + Vector3.new(-2.2, 0.2, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "CarterRotorRight",
+			Size = Vector3.new(1.8, 3.4, 3.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(2.2, 0.2, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(56, 96, 66),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "CarterPortsRight",
+			Size = Vector3.new(0.75, 3.6, 3.6),
+			CFrame = CFrame.new(pivotPos + Vector3.new(2.2, 0.2, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addCylAlongDir("CarterIntakeLeft", pivotPos + Vector3.new(-3.0, 0.2, 0), Vector3.new(-1, 0, 0), 0.7, 2.8, darkCol, Enum.Material.Metal, parentFolder)
+		addCylAlongDir("CarterIntakeRight", pivotPos + Vector3.new(3.0, 0.2, 0), Vector3.new(1, 0, 0), 0.7, 2.8, darkCol, Enum.Material.Metal, parentFolder)
+		for px = -1, 1, 2 do
+			for pz = -1, 1, 2 do
+				createPart({
+					Name = "CarterRoofPost_" .. tostring(px) .. "_" .. tostring(pz),
+					Size = Vector3.new(0.22, 2.2, 0.22),
+					Position = pivotPos + Vector3.new(px * 2.6, 1.5, pz * 1.3),
+					Color = steelCol,
+					Material = Enum.Material.Metal,
+					Parent = parentFolder,
+				})
+			end
+		end
+		createPart({
+			Name = "CarterRainHoodBase",
+			Size = Vector3.new(7.4, 0.45, 3.8),
+			Position = pivotPos + Vector3.new(0, 2.55, 0),
+			Color = Color3.fromRGB(50, 88, 60),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "CarterRainHoodRidge",
+			Size = Vector3.new(7.5, 0.55, 2.6),
+			Position = pivotPos + Vector3.new(0, 2.9, 0),
+			Color = Color3.fromRGB(40, 74, 48),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		headTopY = 3.18
+	elseif visualType == "gents_tritone" then
+		-- Gents of Leicester vertical slotted cast-iron 10/12/15-port bell housing + 4 struts + stepped conical weather hood
+		createPart({
+			Name = "GentsStatorBase",
+			Size = Vector3.new(2.8, 3.5, 3.5),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(36, 90, 56),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "GentsPortsBand",
+			Size = Vector3.new(2.0, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for ringY = 1, 2 do
+			createPart({
+				Name = "GentsDividerRing_" .. tostring(ringY),
+				Size = Vector3.new(0.25, 4.0, 4.0),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.7 + ringY * 0.65, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		for r = 1, 4 do
+			local ang = math.rad((r - 1) * 90 + 45)
+			createPart({
+				Name = "GentsStrut_" .. tostring(r),
+				Size = Vector3.new(0.22, 2.2, 0.22),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 2.1, 1.4, math.sin(ang) * 2.1),
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addConicalSkirt(parentFolder, "GentsHood", pivotPos + Vector3.new(0, 2.2, 0), 1.7, 6.2, 2.8, Color3.fromRGB(42, 108, 64), Color3.fromRGB(36, 90, 56))
+		addConicalSkirt(parentFolder, "GentsHoodTop", pivotPos + Vector3.new(0, 3.8, 0), 0.8, 3.0, 1.8, Color3.fromRGB(36, 90, 56), steelCol)
+		headTopY = 4.6
 	elseif visualType == "toa_tc651m" then
-		-- TOA TC-651M 4x flared reflex horns + solar panel frame + Yagi antenna elements
+		-- TOA TC-651M 4x downward-tilted reflex horns + offset solar panel + side multi-element Yagi antenna
 		createPart({
 			Name = "HeadHub",
-			Size = Vector3.new(2.2, 3.2, 2.2),
+			Size = Vector3.new(1.9, 3.2, 1.9),
 			Position = pivotPos,
 			Color = Color3.fromRGB(235, 238, 242),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for i, dir in ipairs({
-			Vector3.new(0, 0, -1),
-			Vector3.new(0, 0, 1),
-			Vector3.new(-1, 0, 0),
-			Vector3.new(1, 0, 0),
+			Vector3.new(0, -0.18, -1).Unit,
+			Vector3.new(0, -0.18, 1).Unit,
+			Vector3.new(-1, -0.18, 0).Unit,
+			Vector3.new(1, -0.18, 0).Unit,
 		}) do
-			addFlaredHorn(parentFolder, "TOAHorn_" .. tostring(i), pivotPos + dir * 1.1 + Vector3.new(0, 0.4, 0), dir, 2.7, 1.9, Color3.fromRGB(242, 244, 248), silverCol, true)
+			local hDirFlat = Vector3.new(dir.X, 0, dir.Z)
+			addFlaredHorn(parentFolder, "TOAHorn_" .. tostring(i), pivotPos + hDirFlat * 1.0 + Vector3.new(0, 0.4, 0), dir, 2.9, 2.0, Color3.fromRGB(242, 244, 248), silverCol, true)
 		end
 		createPart({
 			Name = "SolarPanel",
-			Size = Vector3.new(4.4, 0.3, 3.2),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.8, 0)) * CFrame.Angles(math.rad(22), 0, 0),
+			Size = Vector3.new(4.4, 0.3, 3.0),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.8, -1.3)) * CFrame.Angles(math.rad(24), 0, 0),
 			Color = Color3.fromRGB(24, 52, 118),
 			Material = Enum.Material.Glass,
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "YagiMast",
-			Size = Vector3.new(0.25, 3.2, 0.25),
-			Position = pivotPos + Vector3.new(0, 4.4, 0),
-			Color = Color3.fromRGB(190, 198, 208),
+			Name = "YagiArm",
+			Size = Vector3.new(1.6, 0.25, 0.25),
+			Position = pivotPos + Vector3.new(-0.9, 1.8, 0),
+			Color = silverCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "YagiCrossBeam",
-			Size = Vector3.new(2.8, 0.22, 0.22),
-			Position = pivotPos + Vector3.new(0, 5.2, 0),
-			Color = Color3.fromRGB(210, 218, 228),
+			Name = "YagiMast",
+			Size = Vector3.new(0.25, 3.6, 0.25),
+			Position = pivotPos + Vector3.new(-1.6, 3.4, 0),
+			Color = silverCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		for dIdx = 1, 3 do
+			createPart({
+				Name = "YagiElement_" .. tostring(dIdx),
+				Size = Vector3.new(2.2, 0.20, 0.20),
+				Position = pivotPos + Vector3.new(-1.6, 3.4 + (dIdx - 1) * 0.7, 0),
+				Color = Color3.fromRGB(210, 218, 228),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		headTopY = 2.0
 	elseif visualType == "toa_line_array" then
-		-- TOA Vertical Horn Array tsunami stacked speaker column with flared waveguide horns
+		-- TOA Vertical Horn Array: galvanized spine + junction box + 4 downward-angled wide white waveguide horns
 		createPart({
 			Name = "LineArraySpine",
-			Size = Vector3.new(2.0, 7.2, 2.0),
-			Position = pivotPos + Vector3.new(0, 0.8, 0),
-			Color = Color3.fromRGB(218, 224, 232),
+			Size = Vector3.new(1.6, 7.2, 1.6),
+			Position = pivotPos + Vector3.new(0, 1.2, 0),
+			Color = silverCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "LineArrayJunction",
+			Size = Vector3.new(1.4, 5.2, 1.0),
+			Position = pivotPos + Vector3.new(0, 1.2, 1.2),
+			Color = Color3.fromRGB(240, 242, 246),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for modIdx = 1, 4 do
-			local hy = -1.8 + (modIdx - 1) * 1.5
-			addRectHorn(parentFolder, "ArrayHorn_" .. tostring(modIdx), pivotPos + Vector3.new(0, hy, -0.7), fwd, 2.2, 3.8, 1.1, Color3.fromRGB(240, 244, 248), steelCol)
+			local hy = -1.2 + (modIdx - 1) * 1.7
+			addRectHorn(parentFolder, "ArrayHorn_" .. tostring(modIdx), pivotPos + Vector3.new(0, hy, -0.7), Vector3.new(0, -0.12, -1).Unit, 2.4, 4.1, 1.15, Color3.fromRGB(244, 246, 250), steelCol)
 		end
+		createPart({
+			Name = "LineArrayTopCap",
+			Size = Vector3.new(2.0, 0.35, 2.0),
+			Position = pivotPos + Vector3.new(0, 4.9, 0),
+			Color = silverCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		headTopY = 5.1
 	elseif visualType == "elektror_e57" then
-		-- Elektror / Hörmann E57 9-port dark stator + wide conical Schutzdach + 3 struts
+		-- Elektror / Hörmann E57 9-port dark stator + 3 struts + wide low-sloped conical Schutzdach
+		for l = 1, 3 do
+			local ang = math.rad((l - 1) * 120)
+			createPart({
+				Name = "E57Leg_" .. tostring(l),
+				Size = Vector3.new(0.4, 1.2, 0.4),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.1, -1.1, math.sin(ang) * 1.1),
+				Color = darkCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
 		createPart({
 			Name = "E57Stator",
-			Size = Vector3.new(2.2, 3.0, 3.0),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(2.0, 3.0, 3.0),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(92, 98, 108),
+			Color = Color3.fromRGB(82, 88, 98),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
 			Name = "E57PortRing",
-			Size = Vector3.new(0.85, 3.2, 3.2),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(1.0, 3.3, 3.3),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addConicalSkirt(parentFolder, "E57Schutzdach", pivotPos + Vector3.new(0, 0.5, 0), 1.9, 7.8, 2.2, Color3.fromRGB(156, 164, 174), steelCol)
+		for sIdx = 1, 3 do
+			local ang = math.rad((sIdx - 1) * 120 + 30)
+			createPart({
+				Name = "E57Strut_" .. tostring(sIdx),
+				Size = Vector3.new(0.24, 1.8, 0.24),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.8, 1.0, math.sin(ang) * 1.8),
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addConicalSkirt(parentFolder, "E57Schutzdach", pivotPos + Vector3.new(0, 1.3, 0), 1.9, 8.0, 2.2, Color3.fromRGB(160, 168, 178), steelCol)
+		headTopY = 3.2
 	elseif visualType == "hormann_hls273" then
-		-- Hörmann HLS 273 manifold + 4 radial flared square compressed-air horns with dark mouths
+		-- Hörmann HLS 273 compact cylindrical rotor head + cap + 4 radial square cast-aluminum compressed-air horns
 		createPart({
 			Name = "HLSHead",
-			Size = Vector3.new(2.8, 2.8, 2.8),
-			Position = pivotPos,
-			Shape = Enum.PartType.Ball,
-			Color = Color3.fromRGB(88, 94, 104),
+			Size = Vector3.new(3.6, 2.8, 2.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(108, 118, 132),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "HLSTopCap",
+			Size = Vector3.new(0.35, 3.2, 3.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = silverCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
@@ -815,14 +1037,26 @@ local function buildSirenHeadGeometry(
 			Vector3.new(-1, 0, 0),
 			Vector3.new(1, 0, 0),
 		}) do
-			addRectHorn(parentFolder, "HLSHorn_" .. tostring(i), pivotPos + dir * 1.2 + Vector3.new(0, 0.2, 0), dir, 2.8, 2.3, 2.3, Color3.fromRGB(206, 212, 220), steelCol)
+			addRectHorn(parentFolder, "HLSHorn_" .. tostring(i), pivotPos + dir * 1.3 + Vector3.new(0, 0.5, 0), dir, 3.2, 2.3, 2.3, Color3.fromRGB(210, 218, 228), steelCol)
 		end
+		headTopY = 2.28
 	elseif visualType == "km_europ_8port" then
-		-- KM Europ 8-Port cylindrical stator + acoustic diffuser discs + conical hood
+		-- KM Europ 8-Port: 3-leg base + slate motor + dark 8-port turbine between dual aluminum diffuser discs + 4 bolts + conical hood
+		for l = 1, 3 do
+			local ang = math.rad((l - 1) * 120)
+			createPart({
+				Name = "KMLeg_" .. tostring(l),
+				Size = Vector3.new(0.4, 1.2, 0.4),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.1, -1.1, math.sin(ang) * 1.1),
+				Color = darkCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
 		createPart({
 			Name = "KMEuropDrum",
-			Size = Vector3.new(3.2, 3.6, 3.6),
-			CFrame = CFrame.new(pivotPos) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(2.4, 3.4, 3.4),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(84, 92, 104),
 			Material = Enum.Material.Metal,
@@ -830,67 +1064,129 @@ local function buildSirenHeadGeometry(
 		})
 		createPart({
 			Name = "KM8PortBand",
-			Size = Vector3.new(1.0, 3.8, 3.8),
-			CFrame = CFrame.new(pivotPos) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(1.5, 3.7, 3.7),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addConicalSkirt(parentFolder, "KMRainCap", pivotPos + Vector3.new(0, 1.5, 0), 1.6, 5.8, 2.0, Color3.fromRGB(142, 150, 162), steelCol)
-	elseif visualType == "hormann_ecn2400" then
-		-- Hörmann ECN 2400 SAIP 4-tier rectangular electronic horn mast
 		createPart({
-			Name = "ECN2400Column",
-			Size = Vector3.new(2.0, 5.6, 2.0),
-			Position = pivotPos + Vector3.new(0, 0.4, 0),
-			Color = Color3.fromRGB(48, 84, 146),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-		for tier = 1, 4 do
-			local hy = -1.6 + (tier - 1) * 1.35
-			addRectHorn(parentFolder, "ECN2400HornL_" .. tostring(tier), pivotPos + Vector3.new(0.8, hy, 0), Vector3.new(1, 0, 0), 2.2, 2.6, 0.9, Color3.fromRGB(82, 128, 194), Color3.fromRGB(48, 84, 146))
-			addRectHorn(parentFolder, "ECN2400HornR_" .. tostring(tier), pivotPos + Vector3.new(-0.8, hy, 0), Vector3.new(-1, 0, 0), 2.2, 2.6, 0.9, Color3.fromRGB(82, 128, 194), Color3.fromRGB(48, 84, 146))
-		end
-	elseif visualType == "hormann_ecn3000" then
-		-- Hörmann ECN 3000 Pikud HaOref multi-tier rectangular horn array
-		createPart({
-			Name = "ECN3000Spine",
-			Size = Vector3.new(2.0, 6.2, 2.0),
-			Position = pivotPos + Vector3.new(0, 0.5, 0),
+			Name = "KMDiffuserLow",
+			Size = Vector3.new(0.35, 5.4, 5.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
 			Color = silverCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		for tier = 1, 3 do
-			local hy = -1.3 + (tier - 1) * 1.75
-			addRectHorn(parentFolder, "ECN3000HornL_" .. tostring(tier), pivotPos + Vector3.new(0.8, hy, 0), Vector3.new(1, 0, 0), 2.4, 3.0, 1.2, Color3.fromRGB(236, 238, 242), steelCol)
-			addRectHorn(parentFolder, "ECN3000HornR_" .. tostring(tier), pivotPos + Vector3.new(-0.8, hy, 0), Vector3.new(-1, 0, 0), 2.4, 3.0, 1.2, Color3.fromRGB(236, 238, 242), steelCol)
+		createPart({
+			Name = "KMDiffuserHigh",
+			Size = Vector3.new(0.35, 5.4, 5.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = silverCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for r = 1, 4 do
+			local ang = math.rad((r - 1) * 90 + 45)
+			createPart({
+				Name = "KMSpacerBolt_" .. tostring(r),
+				Size = Vector3.new(0.20, 1.7, 0.20),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 2.1, 1.45, math.sin(ang) * 2.1),
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
 		end
+		addConicalSkirt(parentFolder, "KMRainCap", pivotPos + Vector3.new(0, 2.35, 0), 1.6, 5.8, 2.0, Color3.fromRGB(178, 188, 200), steelCol)
+		headTopY = 3.95
+	elseif visualType == "hormann_ecn2400" then
+		-- Hörmann ECN 2400 SAIP: galvanized spine + 4 tiers of opposing raw brushed-aluminum exponential rectangular horns
+		createPart({
+			Name = "ECN2400Column",
+			Size = Vector3.new(1.5, 7.2, 1.5),
+			Position = pivotPos + Vector3.new(0, 1.2, 0),
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ECN2400TopCap",
+			Size = Vector3.new(1.9, 0.35, 1.9),
+			Position = pivotPos + Vector3.new(0, 4.9, 0),
+			Color = silverCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for tier = 1, 4 do
+			local hy = -1.2 + (tier - 1) * 1.75
+			addRectHorn(parentFolder, "ECN2400HornL_" .. tostring(tier), pivotPos + Vector3.new(0.7, hy, 0), Vector3.new(1, 0, 0), 2.5, 2.1, 1.45, Color3.fromRGB(214, 222, 232), steelCol)
+			addRectHorn(parentFolder, "ECN2400HornR_" .. tostring(tier), pivotPos + Vector3.new(-0.7, hy, 0), Vector3.new(-1, 0, 0), 2.5, 2.1, 1.45, Color3.fromRGB(214, 222, 232), steelCol)
+		end
+		headTopY = 5.08
+	elseif visualType == "hormann_ecn3000" then
+		-- Hörmann ECN 3000 Pikud HaOref: slim mast + 12 brushed silver-white rectangular horns in 3 tiers x 4-way cross array
+		createPart({
+			Name = "ECN3000Spine",
+			Size = Vector3.new(1.7, 7.2, 1.7),
+			Position = pivotPos + Vector3.new(0, 1.2, 0),
+			Color = silverCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ECN3000TopCap",
+			Size = Vector3.new(2.1, 0.35, 2.1),
+			Position = pivotPos + Vector3.new(0, 4.9, 0),
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for tier = 1, 3 do
+			local hy = -1.0 + (tier - 1) * 2.15
+			for dIdx, dir in ipairs({
+				Vector3.new(0, 0, -1),
+				Vector3.new(0, 0, 1),
+				Vector3.new(-1, 0, 0),
+				Vector3.new(1, 0, 0),
+			}) do
+				addRectHorn(parentFolder, "ECN3000Horn_" .. tostring(tier) .. "_" .. tostring(dIdx), pivotPos + dir * 0.8 + Vector3.new(0, hy, 0), dir, 2.6, 2.3, 1.55, Color3.fromRGB(232, 236, 242), steelCol)
+			end
+		end
+		headTopY = 5.08
 	elseif visualType == "chrysler_air_raid" then
-		-- Chrysler Air Raid Siren (V8) turntable + crimson V8 cowling + radiator grille + dual chrome stacks + 6 fanned megaphones
+		-- Chrysler Air Raid Siren (V8): turntable + 12-ft crimson sled + louvered V8 cowling + grille + stacks + 6 square horns in single wide fan
 		createPart({
 			Name = "ChryslerTurntable",
-			Size = Vector3.new(1.4, 4.8, 4.8),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(1.1, 5.0, 5.0),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(64, 70, 82),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
+			Name = "ChryslerSled",
+			Size = Vector3.new(3.4, 0.65, 8.6),
+			Position = pivotPos + Vector3.new(0, -0.6, 0.4),
+			Color = Color3.fromRGB(168, 30, 30),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
 			Name = "ChryslerV8Cab",
-			Size = Vector3.new(4.4, 3.2, 5.2),
-			Position = pivotPos + Vector3.new(0, 0.4, 0),
-			Color = Color3.fromRGB(196, 36, 36),
+			Size = Vector3.new(3.0, 2.4, 4.2),
+			Position = pivotPos + Vector3.new(0, 0.9, 2.2),
+			Color = Color3.fromRGB(204, 36, 36),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
 			Name = "ChryslerRadiatorGrille",
-			Size = Vector3.new(3.2, 2.2, 0.4),
-			Position = pivotPos + Vector3.new(0, 0.4, 2.6),
+			Size = Vector3.new(2.3, 1.8, 0.35),
+			Position = pivotPos + Vector3.new(0, 0.9, 4.35),
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
@@ -898,109 +1194,256 @@ local function buildSirenHeadGeometry(
 		for sSide = -1, 1, 2 do
 			createPart({
 				Name = "ChryslerExhaust_" .. tostring(sSide),
-				Size = Vector3.new(2.8, 0.65, 0.65),
-				CFrame = CFrame.new(pivotPos + Vector3.new(sSide * 1.4, 2.6, 1.5)) * CFrame.Angles(0, 0, math.rad(90)),
+				Size = Vector3.new(2.8, 0.55, 0.55),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sSide * 1.6, 1.6, 1.5)) * CFrame.Angles(0, 0, math.rad(90)),
 				Shape = Enum.PartType.Cylinder,
 				Color = Color3.fromRGB(218, 224, 232),
 				Material = Enum.Material.Metal,
 				Parent = parentFolder,
 			})
 		end
-		for hIdx = -1, 1 do
-			local dir = Vector3.new(hIdx * 0.28, 0.08, -1).Unit
-			local hornColor = if hIdx == 0 then Color3.fromRGB(238, 186, 48) else Color3.fromRGB(212, 52, 46)
-			addFlaredHorn(parentFolder, "ChryslerHorn_" .. tostring(hIdx + 2), pivotPos + Vector3.new(hIdx * 1.3, 0.7, -2.2), dir, 4.4, 2.1, hornColor, silverCol, false)
+		addCylAlongDir("ChryslerCompressor", pivotPos + Vector3.new(0, 0.9, 0.2), fwd, 1.8, 2.8, Color3.fromRGB(184, 34, 34), Enum.Material.Metal, parentFolder)
+		createPart({
+			Name = "ChryslerTopPlate",
+			Size = Vector3.new(2.8, 0.28, 2.4),
+			Position = pivotPos + Vector3.new(0, 2.0, 0.2),
+			Color = Color3.fromRGB(204, 36, 36),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for hIdx = 0, 5 do
+			local t = hIdx - 2.5
+			local ang = math.rad(t * 9.5)
+			local dir = Vector3.new(math.sin(ang), 0.04, -math.cos(ang)).Unit
+			addRectHorn(parentFolder, "ChryslerHorn_" .. tostring(hIdx + 1), pivotPos + Vector3.new(t * 0.82, 0.9, -1.2 + math.abs(t) * 0.12), dir, 3.8, 1.15, 1.35, Color3.fromRGB(214, 42, 38), Color3.fromRGB(238, 186, 48))
 		end
+		headTopY = 2.15
+		beamOffsetY = 0.9
 	elseif visualType == "whelen_wps2908" then
-		-- Whelen WPS-2908 8 stacked circular omni speaker cells + dark acoustic gaps + 4 tie-rods
+		-- Whelen WPS-2908: 8 stacked tapered fiberglass speaker cells + dark acoustic gaps + 4 tie-rods + domed cap
 		createPart({
 			Name = "WhelenCore",
-			Size = Vector3.new(8.2, 2.2, 2.2),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(8.4, 2.2, 2.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for disc = 1, 8 do
-			local col = if disc % 2 == 0 then Color3.fromRGB(238, 242, 248) else Color3.fromRGB(205, 212, 222)
+			local cy = -2.4 + (disc - 1) * 1.0
+			local col = if disc % 2 == 0 then Color3.fromRGB(236, 234, 224) else Color3.fromRGB(224, 222, 214)
 			createPart({
-				Name = "WhelenCell_" .. tostring(disc),
-				Size = Vector3.new(0.68, 4.6, 4.6),
-				CFrame = CFrame.new(pivotPos + Vector3.new(0, -2.2 + (disc - 1) * 0.95, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Name = "WhelenSkirt_" .. tostring(disc),
+				Size = Vector3.new(0.42, 4.8, 4.8),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, cy, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = col,
+				Material = Enum.Material.SmoothPlastic,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "WhelenBevel_" .. tostring(disc),
+				Size = Vector3.new(0.32, 3.8, 3.8),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, cy + 0.34, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 				Shape = Enum.PartType.Cylinder,
 				Color = col,
 				Material = Enum.Material.SmoothPlastic,
 				Parent = parentFolder,
 			})
 		end
-		addConicalSkirt(parentFolder, "WhelenCap", pivotPos + Vector3.new(0, 4.8, 0), 1.1, 4.8, 2.2, silverCol, steelCol)
+		for r = 1, 4 do
+			local ang = math.rad((r - 1) * 90)
+			createPart({
+				Name = "WhelenTieRod_" .. tostring(r),
+				Size = Vector3.new(0.20, 8.0, 0.20),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 2.0, 1.2, math.sin(ang) * 2.0),
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addConicalSkirt(parentFolder, "WhelenCap", pivotPos + Vector3.new(0, 5.4, 0), 1.0, 4.2, 2.0, silverCol, steelCol)
+		headTopY = 6.4
 	elseif visualType == "secomak_cs8" then
-		-- Secomak CS8 slate-gray rotor + dark 8-port ring + conical weather cowl
+		-- Secomak CS8: horizontal double-ended coded-shutter siren with central motor, twin stators, shutter barrels & top solenoid boxes
 		createPart({
-			Name = "SecomakStator",
-			Size = Vector3.new(2.4, 3.6, 3.6),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(64, 74, 88),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-		createPart({
-			Name = "SecomakPorts",
-			Size = Vector3.new(0.9, 3.8, 3.8),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
+			Name = "SecomakSaddle",
+			Size = Vector3.new(2.2, 1.4, 1.8),
+			Position = pivotPos - Vector3.new(0, 1.1, 0),
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addConicalSkirt(parentFolder, "SecomakCowl", pivotPos + Vector3.new(0, 1.0, 0), 1.8, 6.4, 2.0, Color3.fromRGB(98, 114, 132), steelCol)
-	elseif visualType == "klaxon_gp12" then
-		-- Klaxon GP12 crimson motor barrel + twin opposed flared trumpets with dark mouths
+		addCylAlongDir("SecomakMotor", pivotPos - Vector3.new(1.3, 0, 0), Vector3.xAxis, 2.6, 2.4, Color3.fromRGB(88, 104, 124), Enum.Material.Metal, parentFolder)
+		for sideSign = -1, 1, 2 do
+			local tag = if sideSign < 0 then "L" else "R"
+			createPart({
+				Name = "SecomakStator_" .. tag,
+				Size = Vector3.new(1.5, 3.3, 3.3),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sideSign * 2.0, 0.15, 0)),
+				Shape = Enum.PartType.Cylinder,
+				Color = Color3.fromRGB(98, 118, 140),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "SecomakPorts_" .. tag,
+				Size = Vector3.new(0.75, 3.5, 3.5),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sideSign * 2.0, 0.15, 0)),
+				Shape = Enum.PartType.Cylinder,
+				Color = darkCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "SecomakShutterTube_" .. tag,
+				Size = Vector3.new(1.6, 2.8, 2.8),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sideSign * 3.4, 0.15, 0)),
+				Shape = Enum.PartType.Cylinder,
+				Color = Color3.fromRGB(108, 126, 146),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "SecomakShutterCap_" .. tag,
+				Size = Vector3.new(0.25, 2.3, 2.3),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sideSign * 4.2, 0.15, 0)),
+				Shape = Enum.PartType.Cylinder,
+				Color = darkCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "SecomakSolenoidBox_" .. tag,
+				Size = Vector3.new(1.3, 0.95, 1.45),
+				Position = pivotPos + Vector3.new(sideSign * 3.3, 1.85, 0),
+				Color = Color3.fromRGB(62, 76, 96),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
 		createPart({
-			Name = "KlaxonMotor",
-			Size = Vector3.new(3.4, 2.6, 2.6),
-			CFrame = CFrame.new(pivotPos),
-			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(196, 38, 44),
+			Name = "SecomakTopTieBar",
+			Size = Vector3.new(6.2, 0.25, 0.8),
+			Position = pivotPos + Vector3.new(0, 2.05, 0),
+			Color = steelCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addFlaredHorn(parentFolder, "KlaxonHornL", pivotPos + Vector3.new(-1.5, 0, 0), Vector3.new(-1, 0, 0), 3.4, 3.2, Color3.fromRGB(218, 48, 52), steelCol, true)
-		addFlaredHorn(parentFolder, "KlaxonHornR", pivotPos + Vector3.new(1.5, 0, 0), Vector3.new(1, 0, 0), 3.4, 3.2, Color3.fromRGB(218, 48, 52), steelCol, true)
-	elseif visualType == "yamaha_ms10" then
-		-- Yamaha MS-10 fire-watchtower twin-intake flared horns + pagoda roof
+		headTopY = 2.18
+	elseif visualType == "klaxon_gp12" then
+		-- Klaxon GP12: horizontal double-ended crimson cast-iron motor + twin 10/12-port stators + short weather cowls (no plugs)
 		createPart({
-			Name = "YamahaCollar",
-			Size = Vector3.new(2.2, 2.8, 2.8),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Name = "KlaxonSaddle",
+			Size = Vector3.new(2.3, 1.4, 1.8),
+			Position = pivotPos - Vector3.new(0, 1.1, 0),
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "KlaxonMotor",
+			Size = Vector3.new(2.9, 2.6, 2.6),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.15, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(194, 36, 42),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for sideSign = -1, 1, 2 do
+			local tag = if sideSign < 0 then "L" else "R"
+			createPart({
+				Name = "KlaxonStator_" .. tag,
+				Size = Vector3.new(1.5, 3.4, 3.4),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sideSign * 2.1, 0.15, 0)),
+				Shape = Enum.PartType.Cylinder,
+				Color = Color3.fromRGB(210, 44, 46),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "KlaxonPorts_" .. tag,
+				Size = Vector3.new(0.8, 3.6, 3.6),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sideSign * 2.1, 0.15, 0)),
+				Shape = Enum.PartType.Cylinder,
+				Color = darkCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+			addFlaredHorn(parentFolder, "KlaxonCowl_" .. tag, pivotPos + Vector3.new(sideSign * 2.8, 0.15, 0), Vector3.new(sideSign, 0, 0), 1.8, 3.3, Color3.fromRGB(214, 52, 52), darkCol, false)
+		end
+		createPart({
+			Name = "KlaxonTopBoss",
+			Size = Vector3.new(1.5, 0.45, 1.1),
+			Position = pivotPos + Vector3.new(0, 1.55, 0),
+			Color = Color3.fromRGB(178, 30, 36),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		headTopY = 1.78
+	elseif visualType == "yamaha_ms10" then
+		-- Yamaha MS-10 fire-watchtower turret: crimson ring + 4 corner vertical posts + horizontal siren (no plugs) + pagoda roof
+		createPart({
+			Name = "YamahaGalleryRing",
+			Size = Vector3.new(0.55, 4.4, 4.4),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(204, 38, 46),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "YamahaMotor",
-			Size = Vector3.new(3.2, 2.4, 2.4),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.4, 0)),
+			Name = "YamahaRailRing",
+			Size = Vector3.new(0.25, 4.3, 4.3),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(88, 96, 108),
+			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addFlaredHorn(parentFolder, "YamahaHornL", pivotPos + Vector3.new(-1.4, 0.4, 0), Vector3.new(-1, 0, 0), 2.4, 2.8, steelCol, darkCol, false)
-		addFlaredHorn(parentFolder, "YamahaHornR", pivotPos + Vector3.new(1.4, 0.4, 0), Vector3.new(1, 0, 0), 2.4, 2.8, steelCol, darkCol, false)
+		for px = -1, 1, 2 do
+			for pz = -1, 1, 2 do
+				createPart({
+					Name = "YamahaPost_" .. tostring(px) .. "_" .. tostring(pz),
+					Size = Vector3.new(0.32, 3.8, 0.32),
+					Position = pivotPos + Vector3.new(px * 1.7, 0.5, pz * 1.7),
+					Color = darkCol,
+					Material = Enum.Material.Metal,
+					Parent = parentFolder,
+				})
+			end
+		end
+		createPart({
+			Name = "YamahaMotor",
+			Size = Vector3.new(2.6, 2.2, 2.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.4, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addFlaredHorn(parentFolder, "YamahaHornL", pivotPos + Vector3.new(-1.2, 0.4, 0), Vector3.new(-1, 0, 0), 1.8, 2.6, steelCol, darkCol, false)
+		addFlaredHorn(parentFolder, "YamahaHornR", pivotPos + Vector3.new(1.2, 0.4, 0), Vector3.new(1, 0, 0), 1.8, 2.6, steelCol, darkCol, false)
+		createPart({
+			Name = "YamahaPagodaEaves",
+			Size = Vector3.new(6.8, 0.6, 6.8),
+			Position = pivotPos + Vector3.new(0, 2.5, 0),
+			Color = Color3.fromRGB(52, 62, 78),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
 		createPart({
 			Name = "YamahaPagodaRoof",
-			Size = Vector3.new(6.8, 1.0, 6.8),
-			Position = pivotPos + Vector3.new(0, 2.5, 0),
+			Size = Vector3.new(4.8, 0.9, 4.8),
+			Position = pivotPos + Vector3.new(0, 3.2, 0),
 			Color = Color3.fromRGB(46, 54, 68),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		headTopY = 3.65
 	elseif visualType == "unipex_coastal" then
-		-- UNI-PEX H-542 8-horn dual-tier coastal tsunami mast with orange trim band
+		-- UNI-PEX H-542 8-horn dual-tier coastal tsunami mast with orange stripe & 45-degree staggered upper tier
 		createPart({
 			Name = "UnipexSpine",
 			Size = Vector3.new(2.2, 7.6, 2.2),
@@ -1018,133 +1461,248 @@ local function buildSirenHeadGeometry(
 			Parent = parentFolder,
 		})
 		for tierIdx = 1, 2 do
-			local tierY = -0.6 + (tierIdx - 1) * 3.0
-			for hDirIdx, dir in ipairs({
-				Vector3.new(0, 0, -1),
-				Vector3.new(0, 0, 1),
-				Vector3.new(-1, 0, 0),
-				Vector3.new(1, 0, 0),
-			}) do
+			local tierY = if tierIdx == 1 then -0.4 else 2.6
+			local phase = if tierIdx == 1 then 0 else math.rad(45)
+			for hDirIdx = 1, 4 do
+				local ang = phase + math.rad((hDirIdx - 1) * 90)
+				local flatDir = Vector3.new(math.cos(ang), 0, -math.sin(ang))
+				local tiltDir = (flatDir + Vector3.new(0, -0.16, 0)).Unit
 				addFlaredHorn(
 					parentFolder,
 					"UnipexHorn_" .. tostring(tierIdx) .. "_" .. tostring(hDirIdx),
-					pivotPos + dir * 1.1 + Vector3.new(0, tierY, 0),
-					dir,
-					2.5,
-					1.75,
+					pivotPos + flatDir * 1.0 + Vector3.new(0, tierY, 0),
+					tiltDir,
+					2.6,
+					1.85,
 					Color3.fromRGB(244, 246, 250),
 					silverCol,
 					true
 				)
 			end
 		end
+		headTopY = 4.8
 	elseif visualType == "siemens_fmsi40" then
-		-- Siemens Fm Si 40 double-skirt Doppeldach motor siren
+		-- Siemens Fm Si 40 double-roof Doppeldach motor siren with clear intake gap & spacer struts
 		createPart({
 			Name = "SiemensStator",
-			Size = Vector3.new(2.8, 3.2, 3.2),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(2.4, 3.2, 3.2),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(68, 74, 84),
+			Color = Color3.fromRGB(64, 72, 84),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
 			Name = "SiemensPorts",
-			Size = Vector3.new(0.8, 3.4, 3.4),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(1.0, 3.5, 3.5),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addConicalSkirt(parentFolder, "SiemensLowerRoof", pivotPos + Vector3.new(0, 0.4, 0), 1.4, 7.6, 3.2, Color3.fromRGB(92, 98, 108), steelCol)
-		addConicalSkirt(parentFolder, "SiemensUpperRoof", pivotPos + Vector3.new(0, 1.9, 0), 1.4, 5.6, 2.0, Color3.fromRGB(132, 138, 148), steelCol)
+		addConicalSkirt(parentFolder, "SiemensLowerRoof", pivotPos + Vector3.new(0, 1.1, 0), 1.4, 7.8, 3.2, Color3.fromRGB(88, 96, 108), steelCol)
+		createPart({
+			Name = "SiemensIntakeGap",
+			Size = Vector3.new(1.0, 2.2, 2.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.9, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for r = 1, 3 do
+			local ang = math.rad((r - 1) * 120)
+			createPart({
+				Name = "SiemensSpacerStrut_" .. tostring(r),
+				Size = Vector3.new(0.22, 1.0, 0.22),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.4, 2.9, math.sin(ang) * 1.4),
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addConicalSkirt(parentFolder, "SiemensUpperRoof", pivotPos + Vector3.new(0, 3.4, 0), 1.4, 5.4, 2.0, Color3.fromRGB(142, 150, 162), steelCol)
+		headTopY = 4.8
 	elseif visualType == "sonnenburg_ses2400" then
-		-- Sonnenburg SES 2400 4-tier 16-horn MoWaS cross array
+		-- Sonnenburg SES 2400 4-tier 16-horn MoWaS raw brushed-aluminum cross array
 		createPart({
 			Name = "SESColumn",
-			Size = Vector3.new(2.2, 7.6, 2.2),
-			Position = pivotPos + Vector3.new(0, 1.0, 0),
-			Color = Color3.fromRGB(52, 70, 96),
+			Size = Vector3.new(7.6, 1.8, 1.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "SESTopCap",
+			Size = Vector3.new(0.35, 2.1, 2.1),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 5.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = silverCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for tier = 1, 4 do
-			local ty = -1.8 + (tier - 1) * 1.7
+			local ty = -1.3 + (tier - 1) * 1.75
 			for dIdx, dir in ipairs({
 				Vector3.new(0, 0, -1),
 				Vector3.new(0, 0, 1),
 				Vector3.new(-1, 0, 0),
 				Vector3.new(1, 0, 0),
 			}) do
-				addRectHorn(parentFolder, "SESHorn_" .. tostring(tier) .. "_" .. tostring(dIdx), pivotPos + dir * 1.1 + Vector3.new(0, ty, 0), dir, 2.2, 1.85, 1.0, Color3.fromRGB(212, 218, 226), steelCol)
+				addRectHorn(parentFolder, "SESHorn_" .. tostring(tier) .. "_" .. tostring(dIdx), pivotPos + dir * 0.8 + Vector3.new(0, ty, 0), dir, 2.4, 1.95, 1.2, Color3.fromRGB(214, 222, 232), darkCol)
 			end
 		end
+		headTopY = 5.28
 	elseif visualType == "motralec_km10" then
-		-- KM Europ 10-Port stepped acoustic diffuser + nosecone
+		-- KM Europ 10-Port S10: blue-slate motor + exposed dual-tier stator between 3 aluminum diffuser discs + 4 tie-rods + conical nosecone
 		createPart({
 			Name = "KM10Drum",
-			Size = Vector3.new(3.8, 3.8, 3.8),
-			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(2.2, 3.6, 3.6),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(64, 88, 122),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "KM10PortCore",
+			Size = Vector3.new(2.8, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for ring = 1, 3 do
 			createPart({
 				Name = "KM10Diffuser_" .. tostring(ring),
-				Size = Vector3.new(0.6, 5.4, 5.4),
-				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.2 + (ring - 1) * 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Size = Vector3.new(0.35, 5.6, 5.6),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.6 + (ring - 1) * 1.25, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 				Shape = Enum.PartType.Cylinder,
-				Color = Color3.fromRGB(194, 204, 216),
+				Color = Color3.fromRGB(202, 210, 220),
 				Material = Enum.Material.Metal,
 				Parent = parentFolder,
 			})
 		end
-		addConicalSkirt(parentFolder, "KM10Nosecone", pivotPos + Vector3.new(0, 2.0, 0), 1.4, 4.8, 1.6, steelCol, silverCol)
+		for r = 1, 4 do
+			local ang = math.rad((r - 1) * 90)
+			createPart({
+				Name = "KM10TieRod_" .. tostring(r),
+				Size = Vector3.new(0.20, 2.7, 0.20),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 2.2, 1.85, math.sin(ang) * 2.2),
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addConicalSkirt(parentFolder, "KM10Nosecone", pivotPos + Vector3.new(0, 3.25, 0), 1.6, 5.4, 1.8, Color3.fromRGB(132, 150, 174), silverCol)
+		headTopY = 4.85
 	elseif visualType == "kockum_tyfon" then
-		-- Kockum Sonics Tyfon twin compressed-air dam horns
+		-- Kockum Sonics Tyfon: air manifold + solenoid cap + diaphragm drums + twin asymmetric safety-orange trumpets (no plugs!)
 		createPart({
 			Name = "TyfonManifold",
-			Size = Vector3.new(2.8, 2.4, 2.8),
+			Size = Vector3.new(2.4, 2.6, 2.4),
 			Position = pivotPos,
-			Color = Color3.fromRGB(58, 64, 74),
+			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addFlaredHorn(parentFolder, "TyfonHornL", pivotPos + Vector3.new(-1.3, 0.2, 0), Vector3.new(-1, 0, 0), 4.0, 3.2, Color3.fromRGB(238, 152, 26), darkCol, true)
-		addFlaredHorn(parentFolder, "TyfonHornR", pivotPos + Vector3.new(1.3, 0.2, 0), Vector3.new(1, 0, 0), 4.0, 3.2, Color3.fromRGB(238, 152, 26), darkCol, true)
+		createPart({
+			Name = "TyfonValveCap",
+			Size = Vector3.new(0.6, 1.8, 1.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for sideSign = -1, 1, 2 do
+			local tag = if sideSign < 0 then "L" else "R"
+			createPart({
+				Name = "TyfonDiaphragm_" .. tag,
+				Size = Vector3.new(0.8, 2.3, 2.3),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sideSign * 1.4, 0.35, 0)),
+				Shape = Enum.PartType.Cylinder,
+				Color = steelCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addFlaredHorn(parentFolder, "TyfonHornL", pivotPos + Vector3.new(-1.8, 0.35, 0), Vector3.new(-1, 0.04, 0).Unit, 5.2, 3.1, Color3.fromRGB(238, 152, 26), darkCol, false)
+		addFlaredHorn(parentFolder, "TyfonHornR", pivotPos + Vector3.new(1.8, 0.35, 0), Vector3.new(1, 0.04, 0).Unit, 4.3, 2.8, Color3.fromRGB(238, 152, 26), darkCol, false)
+		headTopY = 1.8
 	elseif visualType == "fedsig_modulator" then
-		-- Federal Signal Modulator 6-tier wide fluted omni stack
+		-- Federal Signal Modulator 6024: collar + dark core + 7 double-beveled saucer stack (1 dummy + 6 active) + low conical cap
+		createPart({
+			Name = "ModulatorFlange",
+			Size = Vector3.new(0.5, 3.0, 3.0),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
 		createPart({
 			Name = "ModulatorCore",
-			Size = Vector3.new(7.2, 2.4, 2.4),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(8.0, 2.3, 2.3),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		for pod = 1, 6 do
-			local podCol = if pod % 2 == 0 then Color3.fromRGB(242, 240, 232) else Color3.fromRGB(224, 214, 194)
+		for pod = 1, 7 do
+			local cy = -2.2 + (pod - 1) * 1.08
+			local col = if pod == 1 then Color3.fromRGB(214, 210, 200) else Color3.fromRGB(238, 234, 224)
 			createPart({
-				Name = "ModulatorPod_" .. tostring(pod),
-				Size = Vector3.new(0.75, 5.4, 5.4),
-				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.8 + (pod - 1) * 1.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Name = "ModulatorRidge_" .. tostring(pod),
+				Size = Vector3.new(0.32, 5.4, 5.4),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, cy, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 				Shape = Enum.PartType.Cylinder,
-				Color = podCol,
+				Color = col,
+				Material = Enum.Material.SmoothPlastic,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "ModulatorLower_" .. tostring(pod),
+				Size = Vector3.new(0.22, 4.3, 4.3),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, cy - 0.24, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = col,
+				Material = Enum.Material.SmoothPlastic,
+				Parent = parentFolder,
+			})
+			createPart({
+				Name = "ModulatorUpper_" .. tostring(pod),
+				Size = Vector3.new(0.22, 4.3, 4.3),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, cy + 0.24, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = col,
 				Material = Enum.Material.SmoothPlastic,
 				Parent = parentFolder,
 			})
 		end
-		addConicalSkirt(parentFolder, "ModulatorCap", pivotPos + Vector3.new(0, 4.4, 0), 1.1, 5.4, 2.0, silverCol, steelCol)
+		addConicalSkirt(parentFolder, "ModulatorCap", pivotPos + Vector3.new(0, 5.1, 0), 0.9, 4.6, 2.0, silverCol, steelCol)
+		headTopY = 6.0
 	elseif visualType == "haga_s4a_rotor" then
-		-- Historic Israeli Haga S4A civil-defense dual-skirt rotor siren
+		-- Historic Israeli Haga S4A civil-defense rotor siren: 3 legs + khaki motor + dark stator + 4 struts + double-lip khaki shroud
+		for l = 1, 3 do
+			local ang = math.rad((l - 1) * 120)
+			createPart({
+				Name = "HagaLeg_" .. tostring(l),
+				Size = Vector3.new(0.4, 1.2, 0.4),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.1, -1.1, math.sin(ang) * 1.1),
+				Color = darkCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
 		createPart({
 			Name = "HagaStator",
-			Size = Vector3.new(3.2, 3.6, 3.6),
+			Size = Vector3.new(2.2, 3.4, 3.4),
 			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(168, 154, 122),
@@ -1153,36 +1711,77 @@ local function buildSirenHeadGeometry(
 		})
 		createPart({
 			Name = "HagaPorts",
-			Size = Vector3.new(0.9, 3.8, 3.8),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(1.2, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		addConicalSkirt(parentFolder, "HagaSkirt", pivotPos + Vector3.new(0, 1.0, 0), 1.8, 6.8, 2.4, Color3.fromRGB(196, 182, 148), steelCol)
-	elseif visualType == "ati_hpss32" then
-		-- ATI Systems HPSS32 stacked circular omni speaker discs
-		createPart({
-			Name = "ATICore",
-			Size = Vector3.new(5.6, 2.2, 2.2),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
-			Color = darkCol,
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
-		for disc = 1, 4 do
+		for r = 1, 4 do
+			local ang = math.rad((r - 1) * 90 + 45)
 			createPart({
-				Name = "ATIDisc_" .. tostring(disc),
-				Size = Vector3.new(0.75, 4.8, 4.8),
-				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.6 + (disc - 1) * 1.35, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-				Shape = Enum.PartType.Cylinder,
-				Color = if disc == 3 then accentColor else Color3.fromRGB(238, 234, 224),
+				Name = "HagaStrut_" .. tostring(r),
+				Size = Vector3.new(0.22, 1.8, 0.22),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 2.0, 1.5, math.sin(ang) * 2.0),
+				Color = darkCol,
 				Material = Enum.Material.Metal,
 				Parent = parentFolder,
 			})
 		end
+		addConicalSkirt(parentFolder, "HagaInnerSkirt", pivotPos + Vector3.new(0, 1.6, 0), 0.9, 6.2, 3.2, Color3.fromRGB(148, 134, 102), darkCol)
+		addConicalSkirt(parentFolder, "HagaSkirt", pivotPos + Vector3.new(0, 2.2, 0), 2.0, 7.2, 2.4, Color3.fromRGB(196, 182, 148), steelCol)
+		headTopY = 4.2
+	elseif visualType == "ati_hpss32" then
+		-- ATI Systems HPSS32: galvanized mounting bracket + 8 beige 400W rectangular horns (2 tiers x 4-way) + red collar ring
+		createPart({
+			Name = "ATIBracket",
+			Size = Vector3.new(1.8, 5.6, 1.8),
+			Position = pivotPos + Vector3.new(0, 1.4, 0),
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ATITopPlate",
+			Size = Vector3.new(2.2, 0.35, 2.2),
+			Position = pivotPos + Vector3.new(0, 4.3, 0),
+			Color = silverCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ATIRedCollar",
+			Size = Vector3.new(0.65, 2.6, 2.6),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(220, 46, 46),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for tierIdx = 1, 2 do
+			local tierY = if tierIdx == 1 then 0.0 else 2.6
+			for dIdx, flatDir in ipairs({
+				Vector3.new(0, 0, -1),
+				Vector3.new(0, 0, 1),
+				Vector3.new(-1, 0, 0),
+				Vector3.new(1, 0, 0),
+			}) do
+				local tiltDir = (flatDir + Vector3.new(0, -0.06, 0)).Unit
+				addRectHorn(
+					parentFolder,
+					"ATIHorn_" .. tostring(tierIdx) .. "_" .. tostring(dIdx),
+					pivotPos + flatDir * 0.9 + Vector3.new(0, tierY, 0),
+					tiltDir,
+					2.8,
+					2.7,
+					1.8,
+					Color3.fromRGB(238, 232, 220),
+					steelCol
+				)
+			end
+		end
+		headTopY = 4.48
 	else
 		createPart({
 			Name = "DefaultSirenCap",
@@ -1192,6 +1791,7 @@ local function buildSirenHeadGeometry(
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		headTopY = 1.6
 	end
 
 	-- Directional acoustic beam cone for rotating models
@@ -1199,7 +1799,7 @@ local function buildSirenHeadGeometry(
 		createPart({
 			Name = "BeamCone",
 			Size = Vector3.new(6.5, 5.0, 26),
-			Position = pivotPos + Vector3.new(0, 0.2, -18),
+			Position = pivotPos + Vector3.new(0, beamOffsetY, -18),
 			Color = accentColor,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
@@ -1207,6 +1807,8 @@ local function buildSirenHeadGeometry(
 			Parent = parentFolder,
 		})
 	end
+
+	return headTopY
 end
 
 local function buildSingleSiren(country: any, tower: any, index: number, worldPos: Vector3, spotName: string, sirensFolder: Folder)
@@ -1344,6 +1946,14 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
+		createPart({
+			Name = "AirElbowPipe",
+			Size = Vector3.new(1.5, 0.75, 0.75),
+			Position = worldPos + Vector3.new(0.8, 22.1, 0),
+			Color = Color3.fromRGB(234, 184, 34),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
 	elseif tower.visualType == "aca_p50" then
 		-- 50 HP 3-phase motor starter cabinet + dual power conduits
 		createPart({
@@ -1364,20 +1974,54 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 			Parent = model,
 		})
 	elseif tower.visualType == "eows_612" then
-		-- Twin pole-mounted SiraTone battery/amplifier NEMA enclosures
+		-- Vertically stacked SiraTone NEMA 4 control + NEMA 3R battery enclosures & VHF radio mast
 		createPart({
-			Name = "SiraToneAmpBoxL",
-			Size = Vector3.new(1.5, 3.0, 1.8),
-			Position = worldPos + Vector3.new(-1.5, 9.2, 0),
-			Color = Color3.fromRGB(184, 192, 204),
+			Name = "SiraToneRail",
+			Size = Vector3.new(0.45, 5.4, 1.2),
+			Position = worldPos + Vector3.new(1.55, 10.5, 0),
+			Color = Color3.fromRGB(168, 176, 188),
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
 		createPart({
-			Name = "SiraToneAmpBoxR",
-			Size = Vector3.new(1.5, 3.0, 1.8),
-			Position = worldPos + Vector3.new(1.5, 9.2, 0),
-			Color = Color3.fromRGB(184, 192, 204),
+			Name = "SiraToneControlBox",
+			Size = Vector3.new(1.5, 2.5, 1.8),
+			Position = worldPos + Vector3.new(2.4, 12.0, 0),
+			Color = Color3.fromRGB(194, 200, 210),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "SiraToneBatteryBox",
+			Size = Vector3.new(1.5, 1.9, 1.8),
+			Position = worldPos + Vector3.new(2.4, 9.0, 0),
+			Color = Color3.fromRGB(184, 190, 200),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "SiraToneConduit",
+			Size = Vector3.new(1.4, 0.25, 0.25),
+			CFrame = CFrame.new(worldPos + Vector3.new(2.1, 10.35, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(152, 160, 172),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "SiraToneRadioBracket",
+			Size = Vector3.new(1.5, 0.22, 0.22),
+			Position = worldPos + Vector3.new(-1.4, 13.4, 0),
+			Color = Color3.fromRGB(168, 176, 188),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "SiraToneRadioMast",
+			Size = Vector3.new(4.0, 0.14, 0.14),
+			CFrame = CFrame.new(worldPos + Vector3.new(-2.1, 15.0, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(204, 210, 218),
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
@@ -1387,7 +2031,7 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 			Name = "NYCCivilDefenseBox",
 			Size = Vector3.new(2.0, 2.6, 1.6),
 			Position = worldPos + Vector3.new(1.8, 9.4, 0),
-			Color = Color3.fromRGB(48, 88, 60),
+			Color = Color3.fromRGB(68, 98, 76),
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
@@ -1456,6 +2100,24 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
+	elseif tower.visualType == "hormann_ecn2400" then
+		createPart({
+			Name = "HormannSAIPBox",
+			Size = Vector3.new(2.0, 2.8, 1.8),
+			Position = worldPos + Vector3.new(1.8, 9.2, 0),
+			Color = Color3.fromRGB(102, 134, 172),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	elseif tower.visualType == "ati_hpss32" then
+		createPart({
+			Name = "ATINema4XBox",
+			Size = Vector3.new(2.2, 3.2, 2.0),
+			Position = worldPos + Vector3.new(1.9, 9.0, 0),
+			Color = Color3.fromRGB(206, 212, 220),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
 	end
 
 	local prompt = Instance.new("ProximityPrompt")
@@ -1500,21 +2162,9 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 	local headFolder = Instance.new("Folder")
 	headFolder.Name = "HeadParts"
 	headFolder.Parent = model
-	buildSirenHeadGeometry(tower.visualType, tower.rotates, pivotPos, headFolder, country.accentColor)
+	local headTopY = buildSirenHeadGeometry(tower.visualType, tower.rotates, pivotPos, headFolder, country.accentColor)
 
-	local beaconOffsetY = 4.2
-	if tower.visualType == "eows_612" then
-		beaconOffsetY = 7.4
-	elseif tower.visualType == "whelen_wps2908"
-		or tower.visualType == "unipex_coastal"
-		or tower.visualType == "sonnenburg_ses2400"
-		or tower.visualType == "fedsig_modulator"
-		or tower.visualType == "toa_line_array"
-		or tower.visualType == "ati_hpss32" then
-		beaconOffsetY = 5.6
-	elseif tower.visualType == "aca_p50" or tower.visualType == "hor_siro_drone" then
-		beaconOffsetY = 5.0
-	end
+	local beaconOffsetY = headTopY + 1.35
 	createPart({
 		Name = "BeaconStem",
 		Size = Vector3.new(1.4, 0.35, 0.35),
@@ -1526,7 +2176,7 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 	})
 	local beacon = createPart({
 		Name = "Beacon",
-		Size = Vector3.new(1.8, 1.8, 1.8),
+		Size = Vector3.new(1.3, 1.3, 1.3),
 		Position = pivotPos + Vector3.new(0, beaconOffsetY, 0),
 		Shape = Enum.PartType.Ball,
 		Color = Color3.fromRGB(65, 65, 72),
