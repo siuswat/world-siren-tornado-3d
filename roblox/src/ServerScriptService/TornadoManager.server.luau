@@ -491,17 +491,51 @@ RunService.Heartbeat:Connect(function(dt: number)
 			end
 		end
 
-		-- Pull destructible landmarks into the vortex
+		-- Pull destructible landmarks & trees into the vortex
 		if destFolder then
 			local sucRadius = tier.suctionRadius * (if session.surging then 1.18 else 1.0)
 			for _, prop in ipairs(destFolder:GetChildren()) do
-				if prop:IsA("BasePart") and prop:GetAttribute("Destructible") == true and prop:GetAttribute("Captured") ~= true then
-					local flatDist = (Vector3.new(prop.Position.X, 0, prop.Position.Z) - basePos).Magnitude
-					if flatDist <= sucRadius then
-						prop:SetAttribute("Captured", true)
-						local pts = prop:GetAttribute("Points")
-						awardScore(session, if typeof(pts) == "number" then pts else SirenConfig.PROP_POINTS, false)
-						addDebrisPart(session, prop, tier.funnelRadius)
+				if prop:GetAttribute("Destructible") == true and prop:GetAttribute("Captured") ~= true then
+					if prop:IsA("Model") then
+						local primary = prop.PrimaryPart
+						local pivotPos = if primary then primary.Position else prop:GetPivot().Position
+						local flatDist = (Vector3.new(pivotPos.X, 0, pivotPos.Z) - basePos).Magnitude
+						if flatDist <= sucRadius then
+							prop:SetAttribute("Captured", true)
+							local pts = prop:GetAttribute("Points")
+							awardScore(session, if typeof(pts) == "number" then pts else SirenConfig.PROP_POINTS, false)
+							local orbited = 0
+							for _, desc in ipairs(prop:GetDescendants()) do
+								if desc:IsA("BasePart") then
+									if orbited < 8 and #session.capturedDebris < 64 then
+										orbited += 1
+										addDebrisPart(session, desc, tier.funnelRadius)
+									else
+										desc.Anchored = false
+										desc.CanCollide = false
+										desc.AssemblyLinearVelocity = Vector3.new(
+											(math.random() - 0.5) * 75,
+											38 + math.random() * 48,
+											(math.random() - 0.5) * 75
+										)
+										desc.AssemblyAngularVelocity = Vector3.new(4, 6, 3)
+										task.delay(2.5, function()
+											if desc.Parent then
+												desc:Destroy()
+											end
+										end)
+									end
+								end
+							end
+						end
+					elseif prop:IsA("BasePart") then
+						local flatDist = (Vector3.new(prop.Position.X, 0, prop.Position.Z) - basePos).Magnitude
+						if flatDist <= sucRadius then
+							prop:SetAttribute("Captured", true)
+							local pts = prop:GetAttribute("Points")
+							awardScore(session, if typeof(pts) == "number" then pts else SirenConfig.PROP_POINTS, false)
+							addDebrisPart(session, prop, tier.funnelRadius)
+						end
 					end
 				end
 			end

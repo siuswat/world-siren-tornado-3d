@@ -71,6 +71,21 @@ Five countries feature **2 distinct regional spots** (`#1` & `#2` on Spot 1, `#3
 
 ---
 
+## 32 Iconic Country Landmarks & Country Flora
+
+All generic buildings are replaced with **32 destructible national landmarks** (40 pts each in Browser & Roblox) paired with country-authentic flora (oak, sakura blossom, pine, Mediterranean cypress, and desert palm):
+
+| Country | Spot 1 | Spot 2 | Spot 3 |
+| :--- | :--- | :--- | :--- |
+| **USA (`USA`)** | Gateway Arch, Willis Tower, U.S. Capitol Dome | Space Needle, Golden Gate Tower | Empire State Building, Statue of Liberty |
+| **United Kingdom (`UK`)** | Elizabeth Tower (Big Ben), Tower Bridge, The Gherkin | Stonehenge, Windsor Castle | — |
+| **Japan (`JPN`)** | Tokyo Tower, Itsukushima Torii Gate, Five-Story Pagoda | Himeji Castle, Tokyo Skytree | — |
+| **France (`FRA`)** | Eiffel Tower, Arc de Triomphe, Louvre Glass Pyramid | Notre-Dame Cathedral, Pont du Gard Aqueduct | — |
+| **Germany (`DEU`)** | Brandenburg Gate, Neuschwanstein Castle, Berliner Fernsehturm | Cologne Cathedral, Reichstag Dome | — |
+| **Israel (`ISR`)** | Dome of the Rock, Azrieli Center Towers, Tower of David Citadel | Masada Desert Fortress, Shrine of the Book | — |
+
+---
+
 ## Repository Structure
 
 ```text

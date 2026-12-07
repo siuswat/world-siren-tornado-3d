@@ -1,6 +1,6 @@
 --!strict
 -- Shared configuration for World Siren & Tornado Sandbox
--- Lists all 24 real-world outdoor warning siren models across 6 countries and 12 regional spots.
+-- Lists all 27 real-world outdoor warning siren models across 6 countries and 13 regional spots.
 -- To assign custom Roblox Creator Store audio IDs per tower, replace any `soundId` below.
 
 local SirenConfig = {}

@@ -49,7 +49,7 @@
 				<string name="Name">SirenConfig</string>
 				<ProtectedString name="Source"><![CDATA[--!strict
 -- Shared configuration for World Siren & Tornado Sandbox
--- Lists all 24 real-world outdoor warning siren models across 6 countries and 12 regional spots.
+-- Lists all 27 real-world outdoor warning siren models across 6 countries and 13 regional spots.
 -- To assign custom Roblox Creator Store audio IDs per tower, replace any `soundId` below.
 
 local SirenConfig = {}
@@ -2694,110 +2694,472 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 	model.Parent = sirensFolder
 end
 
-local function addDestructibleProp(
-	name: string,
+local function createLandmarkModel(modelName: string, points: number, parentFolder: Folder): Model
+	local m = Instance.new("Model")
+	m.Name = modelName
+	m:SetAttribute("Destructible", true)
+	m:SetAttribute("Points", points)
+	m:SetAttribute("Captured", false)
+	m.Parent = parentFolder
+	return m
+end
+
+local function addLandmarkPart(
+	model: Model,
 	size: Vector3,
-	pos: Vector3,
+	relPos: Vector3,
+	basePos: Vector3,
 	color: Color3,
 	material: Enum.Material,
-	parentFolder: Folder,
-	shape: Enum.PartType?
-)
+	shape: Enum.PartType?,
+	rotDeg: Vector3?,
+	transparency: number?
+): Part
+	local cf = CFrame.new(basePos + relPos)
+	if rotDeg then
+		cf = cf * CFrame.Angles(math.rad(rotDeg.X), math.rad(rotDeg.Y), math.rad(rotDeg.Z))
+	elseif shape == Enum.PartType.Cylinder then
+		cf = cf * CFrame.Angles(0, 0, math.rad(90))
+	end
 	local p = createPart({
-		Name = name,
+		Name = "Part",
 		Size = size,
-		Position = pos,
+		CFrame = cf,
 		Color = color,
 		Material = material,
 		Shape = shape,
-		Parent = parentFolder,
+		Transparency = transparency,
+		Parent = model,
 	})
-	p:SetAttribute("Destructible", true)
-	p:SetAttribute("Points", SirenConfig.PROP_POINTS)
-	p:SetAttribute("Captured", false)
+	if not model.PrimaryPart then
+		model.PrimaryPart = p
+	end
+	return p
 end
 
-local function buildCountryProps(countryId: string, center: Vector3, destFolder: Folder)
-	if countryId == "USA" then
-		-- Red Barn
-		addDestructibleProp("USA_BarnBody", Vector3.new(14, 10, 18), center + Vector3.new(-32, 5, 22), Color3.fromRGB(168, 42, 42), Enum.Material.WoodPlanks, destFolder)
-		addDestructibleProp("USA_BarnRoof", Vector3.new(15, 3, 19), center + Vector3.new(-32, 11.5, 22), Color3.fromRGB(68, 54, 46), Enum.Material.Slate, destFolder)
-		-- Midwest House
-		addDestructibleProp("USA_HouseWall", Vector3.new(10, 7, 10), center + Vector3.new(30, 3.5, -24), Color3.fromRGB(224, 214, 194), Enum.Material.Wood, destFolder)
-		addDestructibleProp("USA_HouseRoof", Vector3.new(11, 2.6, 11), center + Vector3.new(30, 8.3, -24), Color3.fromRGB(92, 68, 54), Enum.Material.Slate, destFolder)
-		-- Water tower tank
-		addDestructibleProp("USA_WaterTank", Vector3.new(8, 9, 8), center + Vector3.new(0, 12, 32), Color3.fromRGB(190, 200, 210), Enum.Material.Metal, destFolder, Enum.PartType.Cylinder)
-		addDestructibleProp("USA_WaterLeg", Vector3.new(4, 8, 4), center + Vector3.new(0, 4, 32), Color3.fromRGB(108, 114, 122), Enum.Material.Metal, destFolder)
-	elseif countryId == "UK" then
-		-- Brick Cottages & Red Phone Booth
-		addDestructibleProp("UK_Cottage1", Vector3.new(12, 8, 10), center + Vector3.new(-30, 4, -22), Color3.fromRGB(154, 84, 68), Enum.Material.Brick, destFolder)
-		addDestructibleProp("UK_Cottage1Roof", Vector3.new(13, 2.5, 11), center + Vector3.new(-30, 9.2, -22), Color3.fromRGB(58, 62, 68), Enum.Material.Slate, destFolder)
-		addDestructibleProp("UK_ClockTower", Vector3.new(6, 20, 6), center + Vector3.new(28, 10, 22), Color3.fromRGB(186, 168, 134), Enum.Material.Limestone, destFolder)
-		addDestructibleProp("UK_ClockFace", Vector3.new(6.4, 3.4, 6.4), center + Vector3.new(28, 17, 22), Color3.fromRGB(245, 240, 222), Enum.Material.Neon, destFolder)
-		addDestructibleProp("UK_PhoneBooth", Vector3.new(3.2, 7.5, 3.2), center + Vector3.new(4, 3.75, 24), Color3.fromRGB(205, 28, 36), Enum.Material.SmoothPlastic, destFolder)
-	elseif countryId == "JPN" then
-		-- Torii Gate & Pagoda + Sakura Trees
-		addDestructibleProp("JPN_ToriiLeft", Vector3.new(2, 12, 2), center + Vector3.new(-6, 6, 24), Color3.fromRGB(204, 38, 38), Enum.Material.Wood, destFolder)
-		addDestructibleProp("JPN_ToriiRight", Vector3.new(2, 12, 2), center + Vector3.new(6, 6, 24), Color3.fromRGB(204, 38, 38), Enum.Material.Wood, destFolder)
-		addDestructibleProp("JPN_ToriiBeam", Vector3.new(17, 2.2, 2.6), center + Vector3.new(0, 12.5, 24), Color3.fromRGB(204, 38, 38), Enum.Material.Wood, destFolder)
-		addDestructibleProp("JPN_Pagoda", Vector3.new(11, 10, 11), center + Vector3.new(-30, 5, 20), Color3.fromRGB(224, 218, 208), Enum.Material.Wood, destFolder)
-		addDestructibleProp("JPN_PagodaRoof", Vector3.new(14, 2.5, 14), center + Vector3.new(-30, 11.2, 20), Color3.fromRGB(52, 60, 74), Enum.Material.Slate, destFolder)
-		addDestructibleProp("JPN_SakuraTrunk", Vector3.new(2.2, 7, 2.2), center + Vector3.new(28, 3.5, -20), Color3.fromRGB(96, 66, 48), Enum.Material.Wood, destFolder)
-		addDestructibleProp("JPN_SakuraCanopy", Vector3.new(9, 7, 9), center + Vector3.new(28, 9, -20), Color3.fromRGB(246, 174, 200), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
-	elseif countryId == "DEU" then
-		-- Half-Timbered Houses & Pines
-		addDestructibleProp("DEU_House1", Vector3.new(12, 9, 11), center + Vector3.new(-28, 4.5, -24), Color3.fromRGB(232, 224, 204), Enum.Material.Plaster, destFolder)
-		addDestructibleProp("DEU_House1Roof", Vector3.new(13, 3.2, 12), center + Vector3.new(-28, 10.5, -24), Color3.fromRGB(168, 66, 46), Enum.Material.Slate, destFolder)
-		addDestructibleProp("DEU_House2", Vector3.new(10, 8, 10), center + Vector3.new(30, 4, 24), Color3.fromRGB(220, 210, 190), Enum.Material.Plaster, destFolder)
-		addDestructibleProp("DEU_Pine1", Vector3.new(6, 13, 6), center + Vector3.new(0, 6.5, 28), Color3.fromRGB(46, 92, 54), Enum.Material.Grass, destFolder)
-		addDestructibleProp("DEU_Pine2", Vector3.new(5, 11, 5), center + Vector3.new(-10, 5.5, 32), Color3.fromRGB(40, 82, 48), Enum.Material.Grass, destFolder)
-	elseif countryId == "FRA" then
-		-- Café & Miniature Iron Lattice Tower
-		addDestructibleProp("FRA_Cafe", Vector3.new(14, 8, 10), center + Vector3.new(-30, 4, 22), Color3.fromRGB(234, 222, 198), Enum.Material.Limestone, destFolder)
-		addDestructibleProp("FRA_CafeAwning", Vector3.new(14, 1.2, 4), center + Vector3.new(-30, 5.5, 29), Color3.fromRGB(194, 48, 54), Enum.Material.Fabric, destFolder)
-		addDestructibleProp("FRA_TowerBase", Vector3.new(8, 10, 8), center + Vector3.new(28, 5, -22), Color3.fromRGB(92, 86, 80), Enum.Material.Metal, destFolder)
-		addDestructibleProp("FRA_TowerSpire", Vector3.new(3.5, 14, 3.5), center + Vector3.new(28, 16, -22), Color3.fromRGB(108, 102, 96), Enum.Material.Metal, destFolder)
-		addDestructibleProp("FRA_Cypress", Vector3.new(4, 14, 4), center + Vector3.new(4, 7, 28), Color3.fromRGB(54, 100, 64), Enum.Material.Grass, destFolder)
+local function buildCountryTree(treeStyle: string, basePos: Vector3, destFolder: Folder)
+	local m = createLandmarkModel("Tree_" .. treeStyle, SirenConfig.PROP_POINTS, destFolder)
+	local barkCol = Color3.fromRGB(104, 72, 46)
+	if treeStyle == "sakura" then
+		addLandmarkPart(m, Vector3.new(6.5, 1.8, 1.8), Vector3.new(0, 3.25, 0), basePos, Color3.fromRGB(88, 58, 44), Enum.Material.Wood, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(8.5, 6.2, 8.5), Vector3.new(0, 8.2, 0), basePos, Color3.fromRGB(246, 174, 200), Enum.Material.Grass, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(5.8, 4.6, 5.8), Vector3.new(2.2, 10.2, -1.6), basePos, Color3.fromRGB(252, 198, 218), Enum.Material.Grass, Enum.PartType.Ball)
+	elseif treeStyle == "pine" then
+		addLandmarkPart(m, Vector3.new(5.5, 1.6, 1.6), Vector3.new(0, 2.75, 0), basePos, barkCol, Enum.Material.Wood, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(6.8, 4.2, 6.8), Vector3.new(0, 6.4, 0), basePos, Color3.fromRGB(36, 82, 48), Enum.Material.Grass)
+		addLandmarkPart(m, Vector3.new(5.0, 4.0, 5.0), Vector3.new(0, 9.8, 0), basePos, Color3.fromRGB(44, 94, 56), Enum.Material.Grass)
+		addLandmarkPart(m, Vector3.new(3.0, 3.6, 3.0), Vector3.new(0, 12.8, 0), basePos, Color3.fromRGB(52, 106, 64), Enum.Material.Grass)
+	elseif treeStyle == "cypress" then
+		addLandmarkPart(m, Vector3.new(4.5, 1.4, 1.4), Vector3.new(0, 2.25, 0), basePos, barkCol, Enum.Material.Wood, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(11.0, 3.2, 3.2), Vector3.new(0, 8.5, 0), basePos, Color3.fromRGB(42, 92, 54), Enum.Material.Grass, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(3.6, 2.4, 3.6), Vector3.new(0, 14.0, 0), basePos, Color3.fromRGB(52, 104, 62), Enum.Material.Grass, Enum.PartType.Ball)
+	elseif treeStyle == "palm" then
+		addLandmarkPart(m, Vector3.new(10.5, 1.5, 1.5), Vector3.new(0.4, 5.0, 0), basePos, Color3.fromRGB(124, 92, 62), Enum.Material.Wood, Enum.PartType.Cylinder, Vector3.new(0, 0, 82))
+		for k = 0, 4 do
+			local ang = math.rad(k * 72)
+			local fx = math.cos(ang) * 2.6
+			local fz = math.sin(ang) * 2.6
+			addLandmarkPart(m, Vector3.new(5.4, 0.55, 2.0), Vector3.new(1.0 + fx, 9.8, fz), basePos, Color3.fromRGB(82, 142, 62), Enum.Material.Grass, nil, Vector3.new(0, -k * 72, -18))
+		end
 	else
-		-- ISR Sandstone Terraced Buildings & Palms
-		addDestructibleProp("ISR_Building1", Vector3.new(14, 9, 12), center + Vector3.new(-28, 4.5, -22), Color3.fromRGB(224, 204, 166), Enum.Material.Sandstone, destFolder)
-		addDestructibleProp("ISR_Building2", Vector3.new(11, 12, 10), center + Vector3.new(28, 6, 22), Color3.fromRGB(216, 194, 152), Enum.Material.Sandstone, destFolder)
-		addDestructibleProp("ISR_PalmTrunk", Vector3.new(2, 11, 2), center + Vector3.new(2, 5.5, 28), Color3.fromRGB(122, 92, 62), Enum.Material.Wood, destFolder)
-		addDestructibleProp("ISR_PalmCrown", Vector3.new(9, 4, 9), center + Vector3.new(2, 12, 28), Color3.fromRGB(78, 134, 62), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(6.8, 1.8, 1.8), Vector3.new(0, 3.4, 0), basePos, barkCol, Enum.Material.Wood, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(8.2, 6.8, 8.2), Vector3.new(0, 8.4, 0), basePos, Color3.fromRGB(54, 122, 62), Enum.Material.Grass, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(5.6, 4.8, 5.6), Vector3.new(-1.8, 10.5, 1.4), basePos, Color3.fromRGB(68, 138, 74), Enum.Material.Grass, Enum.PartType.Ball)
 	end
 end
 
-local function buildOutpostProps(countryId: string, center: Vector3, destFolder: Folder, spotIdx: number)
-	if countryId == "USA" then
-		if spotIdx >= 3 then
-			addDestructibleProp("USA_Spot3Substation", Vector3.new(11, 7, 8), center + Vector3.new(-24, 3.5, 20), Color3.fromRGB(168, 176, 188), Enum.Material.Concrete, destFolder)
-			addDestructibleProp("USA_Spot3Bunker", Vector3.new(10, 6, 9), center + Vector3.new(24, 3.0, 20), Color3.fromRGB(196, 186, 168), Enum.Material.Brick, destFolder)
-			addDestructibleProp("USA_Spot3Oak", Vector3.new(6, 10, 6), center + Vector3.new(18, 5, -26), Color3.fromRGB(54, 114, 58), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
-		else
-			addDestructibleProp("USA_OutpostSilo", Vector3.new(7, 14, 7), center + Vector3.new(-22, 7, 20), Color3.fromRGB(196, 202, 212), Enum.Material.Metal, destFolder, Enum.PartType.Cylinder)
-			addDestructibleProp("USA_OutpostShed", Vector3.new(11, 7, 9), center + Vector3.new(22, 3.5, -20), Color3.fromRGB(172, 48, 44), Enum.Material.WoodPlanks, destFolder)
-			addDestructibleProp("USA_OutpostTree", Vector3.new(6, 10, 6), center + Vector3.new(0, 5, 28), Color3.fromRGB(52, 110, 56), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+local function buildLandmark(landmarkType: string, cPos: Vector3, destFolder: Folder)
+	local m = createLandmarkModel("Landmark_" .. landmarkType, 40, destFolder)
+	local stone = Color3.fromRGB(214, 206, 188)
+	local warmStone = Color3.fromRGB(204, 184, 148)
+	local marble = Color3.fromRGB(238, 240, 244)
+	local darkSteel = Color3.fromRGB(52, 60, 72)
+	local steel = Color3.fromRGB(162, 172, 186)
+	local silver = Color3.fromRGB(214, 222, 232)
+	local glassBlue = Color3.fromRGB(88, 162, 212)
+	local slate = Color3.fromRGB(58, 66, 80)
+	local goldCol = Color3.fromRGB(246, 196, 48)
+	local brickRed = Color3.fromRGB(172, 62, 48)
+
+	if landmarkType == "usa_gateway_arch" then
+		addLandmarkPart(m, Vector3.new(20, 1.0, 9), Vector3.new(0, 0.5, 0), cPos, Color3.fromRGB(122, 130, 142), Enum.Material.Concrete)
+		local segCount = 14
+		for i = 0, segCount - 1 do
+			local t0 = (i / segCount) * 2 - 1
+			local t1 = ((i + 1) / segCount) * 2 - 1
+			local x0 = t0 * 8.4
+			local y0 = 1.0 + 23.0 * (1 - t0 * t0)
+			local x1 = t1 * 8.4
+			local y1 = 1.0 + 23.0 * (1 - t1 * t1)
+			local dx = x1 - x0
+			local dy = y1 - y0
+			local segLen = math.sqrt(dx * dx + dy * dy) + 0.7
+			local tiltDeg = math.deg(math.atan2(dy, dx))
+			local tm = math.abs((t0 + t1) * 0.5)
+			local th = 1.4 + tm * 1.1
+			addLandmarkPart(m, Vector3.new(segLen, th, th + 0.4), Vector3.new((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0), cPos, silver, Enum.Material.Metal, nil, Vector3.new(0, 0, tiltDeg))
 		end
-	elseif countryId == "UK" then
-		addDestructibleProp("UK_OutpostPub", Vector3.new(12, 8, 9), center + Vector3.new(-20, 4, -20), Color3.fromRGB(148, 86, 70), Enum.Material.Brick, destFolder)
-		addDestructibleProp("UK_OutpostRoof", Vector3.new(13, 2.4, 10), center + Vector3.new(-20, 9.2, -20), Color3.fromRGB(56, 62, 68), Enum.Material.Slate, destFolder)
-		addDestructibleProp("UK_OutpostOak", Vector3.new(7, 9, 7), center + Vector3.new(18, 4.5, 22), Color3.fromRGB(56, 108, 60), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
-	elseif countryId == "JPN" then
-		addDestructibleProp("JPN_OutpostStation", Vector3.new(12, 8, 9), center + Vector3.new(-22, 4, 20), Color3.fromRGB(224, 226, 232), Enum.Material.Concrete, destFolder)
-		addDestructibleProp("JPN_OutpostRoof", Vector3.new(13, 2.2, 10), center + Vector3.new(-22, 9.1, 20), Color3.fromRGB(48, 62, 84), Enum.Material.Slate, destFolder)
-		addDestructibleProp("JPN_OutpostSakura", Vector3.new(8, 7, 8), center + Vector3.new(22, 6, -20), Color3.fromRGB(246, 174, 200), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
-	elseif countryId == "DEU" then
-		addDestructibleProp("DEU_OutpostMill", Vector3.new(11, 10, 10), center + Vector3.new(-20, 5, -20), Color3.fromRGB(226, 218, 200), Enum.Material.Plaster, destFolder)
-		addDestructibleProp("DEU_OutpostPine1", Vector3.new(5, 12, 5), center + Vector3.new(20, 6, 22), Color3.fromRGB(44, 88, 52), Enum.Material.Grass, destFolder)
-		addDestructibleProp("DEU_OutpostPine2", Vector3.new(5, 10, 5), center + Vector3.new(0, 5, 28), Color3.fromRGB(38, 78, 46), Enum.Material.Grass, destFolder)
-	elseif countryId == "FRA" then
-		addDestructibleProp("FRA_OutpostDamWall", Vector3.new(15, 9, 7), center + Vector3.new(-20, 4.5, 22), Color3.fromRGB(168, 174, 182), Enum.Material.Concrete, destFolder)
-		addDestructibleProp("FRA_OutpostHouse", Vector3.new(10, 7, 9), center + Vector3.new(22, 3.5, -20), Color3.fromRGB(232, 220, 198), Enum.Material.Limestone, destFolder)
-		addDestructibleProp("FRA_OutpostTree", Vector3.new(4, 13, 4), center + Vector3.new(0, 6.5, 28), Color3.fromRGB(54, 100, 64), Enum.Material.Grass, destFolder)
+	elseif landmarkType == "usa_willis_tower" then
+		addLandmarkPart(m, Vector3.new(14, 1.0, 14), Vector3.new(0, 0.5, 0), cPos, Color3.fromRGB(78, 86, 98), Enum.Material.Concrete)
+		local bundleHeights = {
+			{ -3.2, -3.2, 14 },
+			{ 0.0, -3.2, 20 },
+			{ 3.2, -3.2, 12 },
+			{ -3.2, 0.0, 20 },
+			{ 0.0, 0.0, 26 },
+			{ 3.2, 0.0, 22 },
+			{ -3.2, 3.2, 14 },
+			{ 0.0, 3.2, 20 },
+			{ 3.2, 3.2, 16 },
+		}
+		for _, bh in ipairs(bundleHeights) do
+			addLandmarkPart(m, Vector3.new(3.1, bh[3], 3.1), Vector3.new(bh[1], bh[3] * 0.5 + 1.0, bh[2]), cPos, Color3.fromRGB(32, 38, 48), Enum.Material.Metal)
+		end
+		addLandmarkPart(m, Vector3.new(10.2, 0.8, 10.2), Vector3.new(0, 13.5, 0), cPos, Color3.fromRGB(240, 210, 130), Enum.Material.Neon)
+		addLandmarkPart(m, Vector3.new(6.8, 0.5, 0.5), Vector3.new(-1.5, 29.5, 0), cPos, marble, Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(6.8, 0.5, 0.5), Vector3.new(1.5, 29.5, 0), cPos, marble, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "usa_capitol" then
+		addLandmarkPart(m, Vector3.new(20, 2.6, 12), Vector3.new(0, 1.3, 0), cPos, marble, Enum.Material.Marble)
+		addLandmarkPart(m, Vector3.new(18, 4.5, 9), Vector3.new(0, 4.8, 0), cPos, marble, Enum.Material.Marble)
+		for cx = -5, 5, 2 do
+			addLandmarkPart(m, Vector3.new(4.2, 0.7, 0.7), Vector3.new(cx, 4.7, 4.9), cPos, marble, Enum.Material.Marble, Enum.PartType.Cylinder)
+		end
+		addLandmarkPart(m, Vector3.new(5.2, 9.2, 9.2), Vector3.new(0, 9.6, 0), cPos, marble, Enum.Material.Marble, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.2, 9.5, 9.5), Vector3.new(0, 10.4, 0), cPos, Color3.fromRGB(250, 224, 150), Enum.Material.Neon, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(8.8, 8.0, 8.8), Vector3.new(0, 14.5, 0), cPos, marble, Enum.Material.Marble, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(3.2, 1.8, 1.8), Vector3.new(0, 19.8, 0), cPos, goldCol, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "usa_space_needle" then
+		addLandmarkPart(m, Vector3.new(10, 1.4, 10), Vector3.new(0, 0.7, 0), cPos, marble, Enum.Material.Concrete)
+		for k = 0, 2 do
+			local ang = math.rad(k * 120)
+			addLandmarkPart(m, Vector3.new(16, 1.1, 1.4), Vector3.new(math.cos(ang) * 2.2, 8.5, math.sin(ang) * 2.2), cPos, marble, Enum.Material.Metal, nil, Vector3.new(0, -k * 120, 74))
+		end
+		addLandmarkPart(m, Vector3.new(16, 2.2, 2.2), Vector3.new(0, 9.2, 0), cPos, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.6, 13.0, 13.0), Vector3.new(0, 17.8, 0), cPos, marble, Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.2, 11.4, 11.4), Vector3.new(0, 19.2, 0), cPos, Color3.fromRGB(80, 210, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.4, 9.5, 9.5), Vector3.new(0, 20.6, 0), cPos, Color3.fromRGB(246, 116, 56), Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(8.0, 0.65, 0.65), Vector3.new(0, 25.0, 0), cPos, silver, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "usa_golden_gate" then
+		local intlOrange = Color3.fromRGB(198, 56, 36)
+		addLandmarkPart(m, Vector3.new(18, 2.0, 6), Vector3.new(0, 1.0, 0), cPos, Color3.fromRGB(108, 116, 128), Enum.Material.Concrete)
+		addLandmarkPart(m, Vector3.new(2.4, 24.0, 3.2), Vector3.new(-5.8, 12.5, 0), cPos, intlOrange, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(2.4, 24.0, 3.2), Vector3.new(5.8, 12.5, 0), cPos, intlOrange, Enum.Material.Metal)
+		for _, cy in ipairs({ 6.5, 14.5, 22.0 }) do
+			addLandmarkPart(m, Vector3.new(12.2, 1.4, 1.8), Vector3.new(0, cy, 0), cPos, intlOrange, Enum.Material.Metal)
+		end
+		addLandmarkPart(m, Vector3.new(22, 1.2, 5.2), Vector3.new(0, 7.6, 0), cPos, darkSteel, Enum.Material.Concrete)
+		addLandmarkPart(m, Vector3.new(13, 0.55, 0.55), Vector3.new(-8.2, 16.0, 0), cPos, intlOrange, Enum.Material.Metal, nil, Vector3.new(0, 0, 66))
+		addLandmarkPart(m, Vector3.new(13, 0.55, 0.55), Vector3.new(8.2, 16.0, 0), cPos, intlOrange, Enum.Material.Metal, nil, Vector3.new(0, 0, -66))
+		addLandmarkPart(m, Vector3.new(13, 0.55, 0.55), Vector3.new(-2.9, 16.5, 0), cPos, intlOrange, Enum.Material.Metal, nil, Vector3.new(0, 0, -64))
+		addLandmarkPart(m, Vector3.new(13, 0.55, 0.55), Vector3.new(2.9, 16.5, 0), cPos, intlOrange, Enum.Material.Metal, nil, Vector3.new(0, 0, 64))
+	elseif landmarkType == "usa_empire_state" then
+		addLandmarkPart(m, Vector3.new(14, 4.2, 12), Vector3.new(0, 2.1, 0), cPos, stone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(9.2, 16.5, 8.2), Vector3.new(0, 12.2, 0), cPos, Color3.fromRGB(206, 200, 186), Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(9.5, 1.0, 8.5), Vector3.new(0, 13.0, 0), cPos, Color3.fromRGB(252, 226, 156), Enum.Material.Neon)
+		addLandmarkPart(m, Vector3.new(6.8, 4.2, 6.2), Vector3.new(0, 22.2, 0), cPos, stone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(4.4, 3.0, 4.4), Vector3.new(0, 25.5, 0), cPos, silver, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(5.8, 1.4, 1.4), Vector3.new(0, 29.2, 0), cPos, goldCol, Enum.Material.Neon, Enum.PartType.Cylinder)
+	elseif landmarkType == "usa_statue_liberty" then
+		local patina = Color3.fromRGB(98, 184, 152)
+		addLandmarkPart(m, Vector3.new(11, 2.4, 11), Vector3.new(0, 1.2, 0), cPos, Color3.fromRGB(132, 136, 142), Enum.Material.Granite)
+		addLandmarkPart(m, Vector3.new(6.2, 7.2, 6.2), Vector3.new(0, 6.0, 0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(9.0, 4.2, 4.2), Vector3.new(0, 14.0, 0), cPos, patina, Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(3.0, 2.8, 3.0), Vector3.new(0, 19.6, 0), cPos, patina, Enum.Material.Metal, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(4.8, 0.6, 4.2), Vector3.new(0, 21.0, 0), cPos, goldCol, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(5.2, 1.0, 1.0), Vector3.new(2.2, 20.4, 0), cPos, patina, Enum.Material.Metal, nil, Vector3.new(0, 0, 74))
+		addLandmarkPart(m, Vector3.new(1.6, 2.2, 1.6), Vector3.new(2.9, 23.8, 0), cPos, Color3.fromRGB(255, 204, 52), Enum.Material.Neon, Enum.PartType.Ball)
+	elseif landmarkType == "uk_big_ben" then
+		addLandmarkPart(m, Vector3.new(8.2, 18.0, 8.2), Vector3.new(0, 9.0, 0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(9.2, 4.2, 9.2), Vector3.new(0, 19.2, 0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(9.6, 3.2, 5.2), Vector3.new(0, 19.2, 0), cPos, Color3.fromRGB(252, 240, 188), Enum.Material.Neon)
+		addLandmarkPart(m, Vector3.new(5.2, 3.2, 9.6), Vector3.new(0, 19.2, 0), cPos, Color3.fromRGB(252, 240, 188), Enum.Material.Neon)
+		addLandmarkPart(m, Vector3.new(7.4, 3.2, 7.4), Vector3.new(0, 22.8, 0), cPos, Color3.fromRGB(46, 62, 70), Enum.Material.Slate)
+		addLandmarkPart(m, Vector3.new(4.8, 3.6, 4.8), Vector3.new(0, 25.8, 0), cPos, Color3.fromRGB(46, 62, 70), Enum.Material.Slate)
+		addLandmarkPart(m, Vector3.new(3.6, 0.8, 0.8), Vector3.new(0, 29.0, 0), cPos, goldCol, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "uk_tower_bridge" then
+		local bridgeBlue = Color3.fromRGB(64, 138, 214)
+		for _, sx in ipairs({ -6.8, 6.8 }) do
+			addLandmarkPart(m, Vector3.new(5.2, 14.5, 5.2), Vector3.new(sx, 7.25, 0), cPos, warmStone, Enum.Material.Limestone)
+			addLandmarkPart(m, Vector3.new(4.2, 3.8, 4.2), Vector3.new(sx, 16.4, 0), cPos, Color3.fromRGB(44, 62, 86), Enum.Material.Slate)
+			addLandmarkPart(m, Vector3.new(2.2, 3.0, 2.2), Vector3.new(sx, 19.6, 0), cPos, goldCol, Enum.Material.Metal)
+		end
+		addLandmarkPart(m, Vector3.new(19.0, 1.3, 4.8), Vector3.new(0, 5.5, 0), cPos, bridgeBlue, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(12.0, 1.4, 3.6), Vector3.new(0, 13.0, 0), cPos, silver, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(8.2, 0.55, 0.55), Vector3.new(-8.5, 9.8, 1.6), cPos, bridgeBlue, Enum.Material.Metal, nil, Vector3.new(0, 0, 52))
+		addLandmarkPart(m, Vector3.new(8.2, 0.55, 0.55), Vector3.new(8.5, 9.8, 1.6), cPos, bridgeBlue, Enum.Material.Metal, nil, Vector3.new(0, 0, -52))
+	elseif landmarkType == "uk_gherkin" then
+		addLandmarkPart(m, Vector3.new(10, 1.0, 10), Vector3.new(0, 0.5, 0), cPos, slate, Enum.Material.Concrete)
+		local rings = {
+			{ 3.5, 6.4, 2.75 },
+			{ 4.5, 8.2, 6.75 },
+			{ 5.5, 9.0, 11.75 },
+			{ 5.0, 8.0, 17.0 },
+			{ 3.5, 5.8, 21.2 },
+		}
+		for _, r in ipairs(rings) do
+			addLandmarkPart(m, Vector3.new(r[1], r[2], r[2]), Vector3.new(0, r[3], 0), cPos, Color3.fromRGB(72, 134, 176), Enum.Material.Glass, Enum.PartType.Cylinder)
+			addLandmarkPart(m, Vector3.new(0.45, r[2] + 0.35, r[2] + 0.35), Vector3.new(0, r[3] + r[1] * 0.4, 0), cPos, darkSteel, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+		addLandmarkPart(m, Vector3.new(5.4, 5.0, 5.4), Vector3.new(0, 24.0, 0), cPos, glassBlue, Enum.Material.Glass, Enum.PartType.Ball)
+	elseif landmarkType == "uk_stonehenge" then
+		local sarsen = Color3.fromRGB(138, 144, 152)
+		addLandmarkPart(m, Vector3.new(16, 0.7, 16), Vector3.new(0, 0.35, 0), cPos, Color3.fromRGB(78, 102, 70), Enum.Material.Grass)
+		for k = 0, 7 do
+			local a = math.rad(k * 45)
+			local px = math.cos(a) * 6.4
+			local pz = math.sin(a) * 6.4
+			addLandmarkPart(m, Vector3.new(1.8, 5.8, 1.4), Vector3.new(px, 3.2, pz), cPos, sarsen, Enum.Material.Slate, nil, Vector3.new(0, -k * 45, 0))
+			if k % 2 == 0 then
+				local a2 = math.rad((k + 0.5) * 45)
+				addLandmarkPart(m, Vector3.new(1.6, 1.2, 4.8), Vector3.new(math.cos(a2) * 6.4, 6.6, math.sin(a2) * 6.4), cPos, sarsen, Enum.Material.Slate, nil, Vector3.new(0, -(k + 0.5) * 45, 0))
+			end
+		end
+		addLandmarkPart(m, Vector3.new(2.0, 7.6, 1.6), Vector3.new(-2.2, 4.0, 0), cPos, sarsen, Enum.Material.Slate)
+		addLandmarkPart(m, Vector3.new(2.0, 7.6, 1.6), Vector3.new(2.2, 4.0, 0), cPos, sarsen, Enum.Material.Slate)
+		addLandmarkPart(m, Vector3.new(6.8, 1.5, 2.0), Vector3.new(0, 8.4, 0), cPos, sarsen, Enum.Material.Slate)
+	elseif landmarkType == "uk_windsor_castle" then
+		addLandmarkPart(m, Vector3.new(15, 6.2, 13), Vector3.new(0, 3.1, 0), cPos, Color3.fromRGB(184, 186, 190), Enum.Material.Limestone)
+		for _, cx in ipairs({ -6.8, 6.8 }) do
+			for _, cz in ipairs({ -5.8, 5.8 }) do
+				addLandmarkPart(m, Vector3.new(8.2, 3.0, 3.0), Vector3.new(cx, 4.1, cz), cPos, Color3.fromRGB(168, 172, 178), Enum.Material.Limestone, Enum.PartType.Cylinder)
+			end
+		end
+		addLandmarkPart(m, Vector3.new(10.5, 9.5, 9.5), Vector3.new(0, 11.0, 0), cPos, Color3.fromRGB(196, 198, 202), Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.0, 10.2, 10.2), Vector3.new(0, 16.5, 0), cPos, Color3.fromRGB(142, 146, 152), Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(2.4, 1.6, 0.3), Vector3.new(1.2, 19.0, 0), cPos, Color3.fromRGB(196, 36, 48), Enum.Material.Fabric)
+	elseif landmarkType == "jpn_tokyo_tower" then
+		local tRed = Color3.fromRGB(224, 52, 36)
+		addLandmarkPart(m, Vector3.new(11, 2.4, 11), Vector3.new(0, 1.2, 0), cPos, marble, Enum.Material.Concrete)
+		addLandmarkPart(m, Vector3.new(7.4, 5.8, 7.4), Vector3.new(0, 5.2, 0), cPos, tRed, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(6.8, 4.2, 6.8), Vector3.new(0, 10.0, 0), cPos, marble, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(8.8, 2.2, 8.8), Vector3.new(0, 12.6, 0), cPos, Color3.fromRGB(56, 189, 248), Enum.Material.Neon)
+		addLandmarkPart(m, Vector3.new(4.4, 6.4, 4.4), Vector3.new(0, 16.8, 0), cPos, tRed, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(5.2, 1.8, 5.2), Vector3.new(0, 21.0, 0), cPos, Color3.fromRGB(56, 189, 248), Enum.Material.Neon)
+		addLandmarkPart(m, Vector3.new(7.5, 1.2, 1.2), Vector3.new(0, 25.5, 0), cPos, marble, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "jpn_torii_gate" then
+		local toriiRed = Color3.fromRGB(214, 34, 34)
+		addLandmarkPart(m, Vector3.new(15.0, 1.8, 1.8), Vector3.new(-5.4, 7.5, 0), cPos, toriiRed, Enum.Material.Wood, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(15.0, 1.8, 1.8), Vector3.new(5.4, 7.5, 0), cPos, toriiRed, Enum.Material.Wood, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(14.5, 1.5, 1.8), Vector3.new(0, 11.2, 0), cPos, toriiRed, Enum.Material.Wood)
+		addLandmarkPart(m, Vector3.new(18.6, 2.0, 2.4), Vector3.new(0, 15.2, 0), cPos, toriiRed, Enum.Material.Wood)
+		addLandmarkPart(m, Vector3.new(19.6, 1.1, 2.8), Vector3.new(0, 16.6, 0), cPos, Color3.fromRGB(36, 40, 48), Enum.Material.Slate)
+		addLandmarkPart(m, Vector3.new(1.8, 3.0, 2.0), Vector3.new(0, 13.4, 0), cPos, goldCol, Enum.Material.Metal)
+	elseif landmarkType == "jpn_pagoda" then
+		addLandmarkPart(m, Vector3.new(13, 1.8, 13), Vector3.new(0, 0.9, 0), cPos, slate, Enum.Material.Concrete)
+		for tier = 0, 4 do
+			local tw = 9.0 - tier * 1.25
+			local yB = 2.0 + tier * 3.8
+			addLandmarkPart(m, Vector3.new(tw, 2.6, tw), Vector3.new(0, yB + 1.3, 0), cPos, Color3.fromRGB(202, 42, 42), Enum.Material.Wood)
+			addLandmarkPart(m, Vector3.new(tw + 3.0, 1.1, tw + 3.0), Vector3.new(0, yB + 3.0, 0), cPos, slate, Enum.Material.Slate)
+		end
+		addLandmarkPart(m, Vector3.new(5.5, 0.85, 0.85), Vector3.new(0, 23.6, 0), cPos, goldCol, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "jpn_himeji_castle" then
+		addLandmarkPart(m, Vector3.new(15, 4.8, 14), Vector3.new(0, 2.4, 0), cPos, Color3.fromRGB(108, 114, 124), Enum.Material.Slate)
+		for tier = 0, 3 do
+			local tw = 11.4 - tier * 1.8
+			local yB = 4.8 + tier * 3.4
+			addLandmarkPart(m, Vector3.new(tw, 2.4, tw - 0.8), Vector3.new(0, yB + 1.2, 0), cPos, marble, Enum.Material.Plaster)
+			addLandmarkPart(m, Vector3.new(tw + 2.8, 1.0, tw + 2.0), Vector3.new(0, yB + 2.8, 0), cPos, Color3.fromRGB(42, 52, 72), Enum.Material.Slate)
+		end
+		addLandmarkPart(m, Vector3.new(6.8, 0.8, 1.2), Vector3.new(0, 19.2, 0), cPos, goldCol, Enum.Material.Metal)
+	elseif landmarkType == "jpn_skytree" then
+		local skyWhite = Color3.fromRGB(204, 224, 242)
+		addLandmarkPart(m, Vector3.new(12, 1.2, 12), Vector3.new(0, 0.6, 0), cPos, darkSteel, Enum.Material.Concrete)
+		addLandmarkPart(m, Vector3.new(16, 5.4, 5.4), Vector3.new(0, 8.6, 0), cPos, skyWhite, Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(2.2, 7.6, 7.6), Vector3.new(0, 14.8, 0), cPos, Color3.fromRGB(56, 189, 248), Enum.Material.Neon, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(8.0, 3.2, 3.2), Vector3.new(0, 19.6, 0), cPos, skyWhite, Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.4, 5.2, 5.2), Vector3.new(0, 20.8, 0), cPos, Color3.fromRGB(125, 211, 252), Enum.Material.Neon, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(7.5, 0.75, 0.75), Vector3.new(0, 27.0, 0), cPos, marble, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "fra_eiffel_tower" then
+		local iron = Color3.fromRGB(118, 92, 68)
+		for _, lx in ipairs({ -4.2, 4.2 }) do
+			for _, lz in ipairs({ -4.2, 4.2 }) do
+				local rx = if lz < 0 then 16 else -16
+				local rz = if lx < 0 then -16 else 16
+				addLandmarkPart(m, Vector3.new(1.8, 8.2, 1.8), Vector3.new(lx * 0.75, 4.0, lz * 0.75), cPos, iron, Enum.Material.Metal, nil, Vector3.new(rx, 0, rz))
+			end
+		end
+		addLandmarkPart(m, Vector3.new(9.2, 1.4, 9.2), Vector3.new(0, 7.8, 0), cPos, iron, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(5.8, 6.2, 5.8), Vector3.new(0, 11.4, 0), cPos, iron, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(6.4, 1.4, 6.4), Vector3.new(0, 14.8, 0), cPos, darkSteel, Enum.Material.Metal)
+		addLandmarkPart(m, Vector3.new(11.0, 3.2, 3.2), Vector3.new(0, 20.6, 0), cPos, iron, Enum.Material.Metal, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.8, 2.2, 2.2), Vector3.new(0, 26.8, 0), cPos, goldCol, Enum.Material.Neon, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(4.2, 0.55, 0.55), Vector3.new(0, 29.8, 0), cPos, silver, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "fra_arc_de_triomphe" then
+		addLandmarkPart(m, Vector3.new(4.6, 11.5, 7.2), Vector3.new(-4.8, 5.75, 0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(4.6, 11.5, 7.2), Vector3.new(4.8, 5.75, 0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(14.4, 3.4, 7.6), Vector3.new(0, 12.6, 0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(15.2, 1.1, 8.2), Vector3.new(0, 14.8, 0), cPos, stone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(13.8, 2.2, 7.0), Vector3.new(0, 16.4, 0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(1.6, 1.2, 1.6), Vector3.new(0, 0.8, 0), cPos, Color3.fromRGB(251, 146, 60), Enum.Material.Neon, Enum.PartType.Ball)
+	elseif landmarkType == "fra_louvre_pyramid" then
+		addLandmarkPart(m, Vector3.new(18, 1.0, 14), Vector3.new(0, 0.5, 0), cPos, Color3.fromRGB(162, 168, 178), Enum.Material.Concrete)
+		addLandmarkPart(m, Vector3.new(16, 6.2, 3.2), Vector3.new(0, 3.6, -5.0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(11.6, 1.8, 11.6), Vector3.new(0, 1.8, 1.2), cPos, glassBlue, Enum.Material.Glass, nil, Vector3.new(0, 45, 0), 0.28)
+		addLandmarkPart(m, Vector3.new(8.2, 2.6, 8.2), Vector3.new(0, 4.0, 1.2), cPos, glassBlue, Enum.Material.Glass, nil, Vector3.new(0, 45, 0), 0.25)
+		addLandmarkPart(m, Vector3.new(4.8, 2.8, 4.8), Vector3.new(0, 6.7, 1.2), cPos, Color3.fromRGB(147, 197, 253), Enum.Material.Glass, nil, Vector3.new(0, 45, 0), 0.22)
+		addLandmarkPart(m, Vector3.new(2.0, 2.4, 2.0), Vector3.new(0, 9.2, 1.2), cPos, silver, Enum.Material.Metal, nil, Vector3.new(0, 45, 0))
+	elseif landmarkType == "fra_notre_dame" then
+		addLandmarkPart(m, Vector3.new(13, 12, 8), Vector3.new(0, 6, 0), cPos, stone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(4.2, 18.5, 5.2), Vector3.new(-4.2, 9.25, 2.0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(4.2, 18.5, 5.2), Vector3.new(4.2, 9.25, 2.0), cPos, warmStone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(0.8, 3.6, 3.6), Vector3.new(0, 9.6, 4.3), cPos, Color3.fromRGB(244, 114, 182), Enum.Material.Neon, Enum.PartType.Cylinder, Vector3.new(0, 90, 0))
+		addLandmarkPart(m, Vector3.new(8.0, 0.9, 0.9), Vector3.new(0, 19.5, -1.5), cPos, slate, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "fra_pont_du_gard" then
+		for px = -6, 6, 4 do
+			addLandmarkPart(m, Vector3.new(2.0, 4.6, 4.0), Vector3.new(px, 2.3, 0), cPos, warmStone, Enum.Material.Sandstone)
+		end
+		addLandmarkPart(m, Vector3.new(17.0, 1.2, 4.2), Vector3.new(0, 5.0, 0), cPos, warmStone, Enum.Material.Sandstone)
+		for px = -6, 6, 3 do
+			addLandmarkPart(m, Vector3.new(1.5, 3.8, 3.4), Vector3.new(px, 7.4, 0), cPos, warmStone, Enum.Material.Sandstone)
+		end
+		addLandmarkPart(m, Vector3.new(17.4, 1.1, 3.6), Vector3.new(0, 9.8, 0), cPos, warmStone, Enum.Material.Sandstone)
+		for px = -7, 7, 2.3 do
+			addLandmarkPart(m, Vector3.new(0.9, 2.6, 2.6), Vector3.new(px, 11.6, 0), cPos, warmStone, Enum.Material.Sandstone)
+		end
+		addLandmarkPart(m, Vector3.new(17.8, 1.0, 2.8), Vector3.new(0, 13.4, 0), cPos, stone, Enum.Material.Limestone)
+	elseif landmarkType == "deu_brandenburg_gate" then
+		addLandmarkPart(m, Vector3.new(18, 1.2, 8), Vector3.new(0, 0.6, 0), cPos, warmStone, Enum.Material.Sandstone)
+		for col = 0, 5 do
+			local cx = -7.0 + col * 2.8
+			addLandmarkPart(m, Vector3.new(8.8, 1.2, 1.2), Vector3.new(cx, 5.4, 0), cPos, warmStone, Enum.Material.Sandstone, Enum.PartType.Cylinder)
+		end
+		addLandmarkPart(m, Vector3.new(17.6, 2.4, 5.4), Vector3.new(0, 11.0, 0), cPos, warmStone, Enum.Material.Sandstone)
+		addLandmarkPart(m, Vector3.new(6.8, 2.2, 3.2), Vector3.new(0, 13.2, 0), cPos, warmStone, Enum.Material.Sandstone)
+		addLandmarkPart(m, Vector3.new(4.6, 2.2, 2.2), Vector3.new(0, 15.2, 0), cPos, Color3.fromRGB(72, 92, 84), Enum.Material.Metal)
+	elseif landmarkType == "deu_neuschwanstein" then
+		addLandmarkPart(m, Vector3.new(17, 3.0, 11), Vector3.new(0, 1.5, 0), cPos, slate, Enum.Material.Granite)
+		addLandmarkPart(m, Vector3.new(13.5, 8.2, 7.2), Vector3.new(0, 7.0, 0), cPos, marble, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(14.2, 2.8, 7.8), Vector3.new(0, 12.2, 0), cPos, Color3.fromRGB(52, 74, 112), Enum.Material.Slate)
+		addLandmarkPart(m, Vector3.new(4.8, 6.2, 3.6), Vector3.new(-6.4, 6.0, 3.4), cPos, brickRed, Enum.Material.Brick)
+		addLandmarkPart(m, Vector3.new(14.5, 3.4, 3.4), Vector3.new(5.8, 10.2, -1.6), cPos, marble, Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(4.6, 2.8, 2.8), Vector3.new(5.8, 19.2, -1.6), cPos, Color3.fromRGB(48, 72, 112), Enum.Material.Slate, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(17.5, 2.8, 2.8), Vector3.new(-4.6, 11.8, -2.0), cPos, marble, Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(4.4, 2.2, 2.2), Vector3.new(-4.6, 22.2, -2.0), cPos, Color3.fromRGB(48, 72, 112), Enum.Material.Slate, Enum.PartType.Cylinder)
+	elseif landmarkType == "deu_fernsehturm" then
+		addLandmarkPart(m, Vector3.new(10, 3.0, 10), Vector3.new(0, 1.5, 0), cPos, slate, Enum.Material.Concrete)
+		addLandmarkPart(m, Vector3.new(17.0, 2.4, 2.4), Vector3.new(0, 11.2, 0), cPos, Color3.fromRGB(186, 192, 202), Enum.Material.Concrete, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(8.2, 8.2, 8.2), Vector3.new(0, 19.6, 0), cPos, silver, Enum.Material.Metal, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(1.5, 8.5, 8.5), Vector3.new(0, 19.6, 0), cPos, Color3.fromRGB(252, 212, 92), Enum.Material.Neon, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(8.2, 0.9, 0.9), Vector3.new(0, 27.2, 0), cPos, brickRed, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "deu_cologne_cathedral" then
+		local gothic = Color3.fromRGB(92, 98, 108)
+		addLandmarkPart(m, Vector3.new(12, 11, 13), Vector3.new(0, 5.5, -1.5), cPos, gothic, Enum.Material.Slate)
+		for _, tx in ipairs({ -3.8, 3.8 }) do
+			addLandmarkPart(m, Vector3.new(4.2, 18.0, 4.6), Vector3.new(tx, 9.0, 3.0), cPos, gothic, Enum.Material.Slate)
+			addLandmarkPart(m, Vector3.new(3.2, 5.5, 3.2), Vector3.new(tx, 20.6, 3.0), cPos, Color3.fromRGB(64, 70, 80), Enum.Material.Slate)
+			addLandmarkPart(m, Vector3.new(1.8, 4.8, 1.8), Vector3.new(tx, 25.4, 3.0), cPos, darkSteel, Enum.Material.Metal)
+		end
+	elseif landmarkType == "deu_reichstag" then
+		addLandmarkPart(m, Vector3.new(17, 7.6, 10), Vector3.new(0, 3.8, 0), cPos, warmStone, Enum.Material.Limestone)
+		for _, cx in ipairs({ -7.4, 7.4 }) do
+			for _, cz in ipairs({ -3.8, 3.8 }) do
+				addLandmarkPart(m, Vector3.new(2.8, 9.8, 2.8), Vector3.new(cx, 4.9, cz), cPos, stone, Enum.Material.Limestone)
+			end
+		end
+		addLandmarkPart(m, Vector3.new(7.4, 6.2, 7.4), Vector3.new(0, 10.6, 0), cPos, Color3.fromRGB(168, 214, 255), Enum.Material.Glass, Enum.PartType.Ball, nil, 0.25)
+		addLandmarkPart(m, Vector3.new(3.0, 4.6, 3.0), Vector3.new(0, 10.2, 0), cPos, Color3.fromRGB(252, 224, 152), Enum.Material.Neon, Enum.PartType.Ball)
+	elseif landmarkType == "isr_dome_of_rock" then
+		local goldDome = Color3.fromRGB(246, 196, 42)
+		addLandmarkPart(m, Vector3.new(16, 1.2, 16), Vector3.new(0, 0.6, 0), cPos, marble, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(12.2, 4.2, 12.2), Vector3.new(0, 3.3, 0), cPos, stone, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(12.4, 2.4, 12.4), Vector3.new(0, 6.4, 0), cPos, Color3.fromRGB(36, 98, 196), Enum.Material.SmoothPlastic)
+		addLandmarkPart(m, Vector3.new(3.4, 8.6, 8.6), Vector3.new(0, 9.2, 0), cPos, Color3.fromRGB(52, 134, 178), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(9.0, 8.4, 9.0), Vector3.new(0, 12.4, 0), cPos, goldDome, Enum.Material.Metal, Enum.PartType.Ball)
+		addLandmarkPart(m, Vector3.new(2.6, 0.7, 0.7), Vector3.new(0, 17.6, 0), cPos, goldDome, Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif landmarkType == "isr_azrieli_towers" then
+		addLandmarkPart(m, Vector3.new(18, 2.8, 9), Vector3.new(0, 1.4, 0), cPos, stone, Enum.Material.Concrete)
+		addLandmarkPart(m, Vector3.new(23.5, 5.2, 5.2), Vector3.new(-5.6, 14.5, 0), cPos, Color3.fromRGB(78, 144, 206), Enum.Material.Glass, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(4.8, 19.0, 4.8), Vector3.new(0.4, 12.2, 0.4), cPos, Color3.fromRGB(64, 128, 192), Enum.Material.Glass, nil, Vector3.new(0, 35, 0))
+		addLandmarkPart(m, Vector3.new(4.4, 15.0, 4.4), Vector3.new(6.0, 10.2, 0), cPos, Color3.fromRGB(92, 156, 214), Enum.Material.Glass)
+	elseif landmarkType == "isr_tower_of_david" then
+		addLandmarkPart(m, Vector3.new(15, 7.0, 10), Vector3.new(0, 3.5, 0), cPos, warmStone, Enum.Material.Sandstone)
+		addLandmarkPart(m, Vector3.new(5.4, 10.5, 5.4), Vector3.new(-4.0, 8.8, 0), cPos, warmStone, Enum.Material.Sandstone)
+		addLandmarkPart(m, Vector3.new(12.2, 3.0, 3.0), Vector3.new(3.6, 13.0, 0), cPos, stone, Enum.Material.Sandstone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.0, 4.0, 4.0), Vector3.new(3.6, 16.5, 0), cPos, warmStone, Enum.Material.Sandstone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(2.8, 2.8, 2.8), Vector3.new(3.6, 19.6, 0), cPos, silver, Enum.Material.Metal, Enum.PartType.Ball)
+	elseif landmarkType == "isr_masada_fortress" then
+		addLandmarkPart(m, Vector3.new(17, 4.5, 13), Vector3.new(0, 2.25, 0), cPos, Color3.fromRGB(194, 152, 98), Enum.Material.Sandstone)
+		addLandmarkPart(m, Vector3.new(13, 3.6, 9.5), Vector3.new(0, 6.2, 0), cPos, warmStone, Enum.Material.Sandstone)
+		addLandmarkPart(m, Vector3.new(9, 3.2, 6.5), Vector3.new(-1.5, 9.4, 0), cPos, stone, Enum.Material.Sandstone)
+		addLandmarkPart(m, Vector3.new(3.6, 5.2, 3.6), Vector3.new(4.2, 10.5, 2.0), cPos, warmStone, Enum.Material.Sandstone)
+	elseif landmarkType == "isr_shrine_of_book" then
+		addLandmarkPart(m, Vector3.new(17, 1.0, 12), Vector3.new(0, 0.5, 0), cPos, marble, Enum.Material.Limestone)
+		addLandmarkPart(m, Vector3.new(15, 0.4, 10), Vector3.new(0, 1.1, 0), cPos, Color3.fromRGB(48, 148, 212), Enum.Material.SmoothPlastic)
+		addLandmarkPart(m, Vector3.new(2.0, 9.2, 9.2), Vector3.new(-2.4, 2.2, 0), cPos, marble, Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(2.4, 6.8, 6.8), Vector3.new(-2.4, 4.4, 0), cPos, marble, Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(2.6, 4.0, 4.0), Vector3.new(-2.4, 6.8, 0), cPos, marble, Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(2.8, 1.8, 1.8), Vector3.new(-2.4, 9.2, 0), cPos, marble, Enum.Material.Limestone, Enum.PartType.Cylinder)
+		addLandmarkPart(m, Vector3.new(1.8, 9.6, 6.2), Vector3.new(5.0, 5.6, 0), cPos, Color3.fromRGB(24, 26, 30), Enum.Material.Slate)
+	end
+end
+
+local COUNTRY_LANDMARKS: { [string]: { { string } } } = {
+	USA = {
+		{ "usa_gateway_arch", "usa_willis_tower", "usa_capitol" },
+		{ "usa_space_needle", "usa_golden_gate" },
+		{ "usa_empire_state", "usa_statue_liberty" },
+	},
+	UK = {
+		{ "uk_big_ben", "uk_tower_bridge", "uk_gherkin" },
+		{ "uk_stonehenge", "uk_windsor_castle" },
+	},
+	JPN = {
+		{ "jpn_tokyo_tower", "jpn_torii_gate", "jpn_pagoda" },
+		{ "jpn_himeji_castle", "jpn_skytree" },
+	},
+	FRA = {
+		{ "fra_eiffel_tower", "fra_arc_de_triomphe", "fra_louvre_pyramid" },
+		{ "fra_notre_dame", "fra_pont_du_gard" },
+	},
+	DEU = {
+		{ "deu_brandenburg_gate", "deu_neuschwanstein", "deu_fernsehturm" },
+		{ "deu_cologne_cathedral", "deu_reichstag" },
+	},
+	ISR = {
+		{ "isr_dome_of_rock", "isr_azrieli_towers", "isr_tower_of_david" },
+		{ "isr_masada_fortress", "isr_shrine_of_book" },
+	},
+}
+
+local COUNTRY_TREES: { [string]: string } = {
+	USA = "oak",
+	UK = "oak",
+	JPN = "sakura",
+	FRA = "cypress",
+	DEU = "pine",
+	ISR = "palm",
+}
+
+local function buildCountryProps(countryId: string, center: Vector3, destFolder: Folder)
+	local flip = if countryId == "UK" or countryId == "DEU" or countryId == "ISR" then -1 else 1
+	local s1Marks = COUNTRY_LANDMARKS[countryId][1]
+	local offsets = {
+		Vector3.new(-26 * flip, 0, 22),
+		Vector3.new(26 * flip, 0, -22),
+		Vector3.new(0, 0, 34),
+	}
+	for idx, lmType in ipairs(s1Marks) do
+		buildLandmark(lmType, center + offsets[idx], destFolder)
+	end
+	local treeStyle = COUNTRY_TREES[countryId] or "oak"
+	buildCountryTree(treeStyle, center + Vector3.new(-40 * flip, 0, 4), destFolder)
+	buildCountryTree(treeStyle, center + Vector3.new(40 * flip, 0, -4), destFolder)
+end
+
+local function buildOutpostProps(countryId: string, center: Vector3, destFolder: Folder, spotIdx: number)
+	local flip = if countryId == "UK" or countryId == "DEU" or countryId == "ISR" then -1 else 1
+	local marks = COUNTRY_LANDMARKS[countryId][spotIdx]
+	local treeStyle = COUNTRY_TREES[countryId] or "oak"
+	if spotIdx >= 3 then
+		buildLandmark(marks[1], center + Vector3.new(-24, 0, 20), destFolder)
+		buildLandmark(marks[2], center + Vector3.new(24, 0, 20), destFolder)
+		buildCountryTree(treeStyle, center + Vector3.new(-18, 0, -26), destFolder)
+		buildCountryTree(treeStyle, center + Vector3.new(18, 0, -26), destFolder)
 	else
-		addDestructibleProp("ISR_OutpostBunker", Vector3.new(13, 7, 10), center + Vector3.new(-20, 3.5, -20), Color3.fromRGB(218, 198, 158), Enum.Material.Sandstone, destFolder)
-		addDestructibleProp("ISR_OutpostTower", Vector3.new(8, 12, 8), center + Vector3.new(20, 6, 22), Color3.fromRGB(224, 204, 166), Enum.Material.Sandstone, destFolder)
-		addDestructibleProp("ISR_OutpostPalm", Vector3.new(7, 4, 7), center + Vector3.new(0, 9, 28), Color3.fromRGB(82, 138, 66), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+		buildLandmark(marks[1], center + Vector3.new(-22 * flip, 0, 22), destFolder)
+		buildLandmark(marks[2], center + Vector3.new(22 * flip, 0, -18), destFolder)
+		buildCountryTree(treeStyle, center + Vector3.new(0, 0, 32), destFolder)
 	end
 end
 
@@ -3814,17 +4176,51 @@ RunService.Heartbeat:Connect(function(dt: number)
 			end
 		end
 
-		-- Pull destructible landmarks into the vortex
+		-- Pull destructible landmarks & trees into the vortex
 		if destFolder then
 			local sucRadius = tier.suctionRadius * (if session.surging then 1.18 else 1.0)
 			for _, prop in ipairs(destFolder:GetChildren()) do
-				if prop:IsA("BasePart") and prop:GetAttribute("Destructible") == true and prop:GetAttribute("Captured") ~= true then
-					local flatDist = (Vector3.new(prop.Position.X, 0, prop.Position.Z) - basePos).Magnitude
-					if flatDist <= sucRadius then
-						prop:SetAttribute("Captured", true)
-						local pts = prop:GetAttribute("Points")
-						awardScore(session, if typeof(pts) == "number" then pts else SirenConfig.PROP_POINTS, false)
-						addDebrisPart(session, prop, tier.funnelRadius)
+				if prop:GetAttribute("Destructible") == true and prop:GetAttribute("Captured") ~= true then
+					if prop:IsA("Model") then
+						local primary = prop.PrimaryPart
+						local pivotPos = if primary then primary.Position else prop:GetPivot().Position
+						local flatDist = (Vector3.new(pivotPos.X, 0, pivotPos.Z) - basePos).Magnitude
+						if flatDist <= sucRadius then
+							prop:SetAttribute("Captured", true)
+							local pts = prop:GetAttribute("Points")
+							awardScore(session, if typeof(pts) == "number" then pts else SirenConfig.PROP_POINTS, false)
+							local orbited = 0
+							for _, desc in ipairs(prop:GetDescendants()) do
+								if desc:IsA("BasePart") then
+									if orbited < 8 and #session.capturedDebris < 64 then
+										orbited += 1
+										addDebrisPart(session, desc, tier.funnelRadius)
+									else
+										desc.Anchored = false
+										desc.CanCollide = false
+										desc.AssemblyLinearVelocity = Vector3.new(
+											(math.random() - 0.5) * 75,
+											38 + math.random() * 48,
+											(math.random() - 0.5) * 75
+										)
+										desc.AssemblyAngularVelocity = Vector3.new(4, 6, 3)
+										task.delay(2.5, function()
+											if desc.Parent then
+												desc:Destroy()
+											end
+										end)
+									end
+								end
+							end
+						end
+					elseif prop:IsA("BasePart") then
+						local flatDist = (Vector3.new(prop.Position.X, 0, prop.Position.Z) - basePos).Magnitude
+						if flatDist <= sucRadius then
+							prop:SetAttribute("Captured", true)
+							local pts = prop:GetAttribute("Points")
+							awardScore(session, if typeof(pts) == "number" then pts else SirenConfig.PROP_POINTS, false)
+							addDebrisPart(session, prop, tier.funnelRadius)
+						end
 					end
 				end
 			end

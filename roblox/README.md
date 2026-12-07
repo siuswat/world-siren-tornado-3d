@@ -52,6 +52,19 @@ Tearing down siren towers and surrounding scenery builds **Destruction Score**, 
 
 ---
 
+## 32 Iconic Country Landmarks & Flora
+
+Every spot features destructible multi-part **national landmarks** (40 pts each, flying apart as orbiting tornado debris) and regional trees (oak, sakura, pine, cypress, palm):
+
+- **USA**: Gateway Arch, Willis Tower, U.S. Capitol Dome *(Spot 1)*; Space Needle, Golden Gate Tower *(Spot 2)*; Empire State Building, Statue of Liberty *(Spot 3)*
+- **UK**: Elizabeth Tower (Big Ben), Tower Bridge, The Gherkin *(Spot 1)*; Stonehenge, Windsor Castle *(Spot 2)*
+- **Japan**: Tokyo Tower, Itsukushima Torii Gate, Five-Story Pagoda *(Spot 1)*; Himeji Castle, Tokyo Skytree *(Spot 2)*
+- **France**: Eiffel Tower, Arc de Triomphe, Louvre Glass Pyramid *(Spot 1)*; Notre-Dame Cathedral, Pont du Gard Aqueduct *(Spot 2)*
+- **Germany**: Brandenburg Gate, Neuschwanstein Castle, Berliner Fernsehturm *(Spot 1)*; Cologne Cathedral, Reichstag Dome *(Spot 2)*
+- **Israel**: Dome of the Rock, Azrieli Center Towers, Tower of David Citadel *(Spot 1)*; Masada Desert Fortress, Shrine of the Book *(Spot 2)*
+
+---
+
 ## Customizing Siren Sound Asset IDs
 
 Each of the 27 towers in [`src/ReplicatedStorage/SirenConfig.luau`](./src/ReplicatedStorage/SirenConfig.luau) includes motor spin-up/coast-down inertia and per-model pitch modulation. To assign your own free siren audio from the Roblox Creator Store:

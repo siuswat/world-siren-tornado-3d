@@ -275,6 +275,48 @@ def main() -> int:
         if f'"{vt}"' not in world_builder_src:
             failures.append(f"WorldBuilder missing geometry branch for visualType '{vt}'")
 
+    expected_landmarks = [
+        "usa_gateway_arch",
+        "usa_willis_tower",
+        "usa_capitol",
+        "usa_space_needle",
+        "usa_golden_gate",
+        "usa_empire_state",
+        "usa_statue_liberty",
+        "uk_big_ben",
+        "uk_tower_bridge",
+        "uk_gherkin",
+        "uk_stonehenge",
+        "uk_windsor_castle",
+        "jpn_tokyo_tower",
+        "jpn_torii_gate",
+        "jpn_pagoda",
+        "jpn_himeji_castle",
+        "jpn_skytree",
+        "fra_eiffel_tower",
+        "fra_arc_de_triomphe",
+        "fra_louvre_pyramid",
+        "fra_notre_dame",
+        "fra_pont_du_gard",
+        "deu_brandenburg_gate",
+        "deu_neuschwanstein",
+        "deu_fernsehturm",
+        "deu_cologne_cathedral",
+        "deu_reichstag",
+        "isr_dome_of_rock",
+        "isr_azrieli_towers",
+        "isr_tower_of_david",
+        "isr_masada_fortress",
+        "isr_shrine_of_book",
+    ]
+    for lm in expected_landmarks:
+        if f'"{lm}"' not in world_builder_src:
+            failures.append(f"WorldBuilder missing landmark builder branch '{lm}'")
+
+    tornado_mgr_src = luau_texts.get("ServerScriptService/TornadoManager.server.luau", "")
+    if 'IsA("Model")' not in tornado_mgr_src:
+        failures.append('TornadoManager missing IsA("Model") destructible landmark handler')
+
     defined_remotes = set(
         re.findall(r"^\s*([A-Za-z0-9_]+)\s*=\s*\"([A-Za-z0-9_]+)\"", config_src, re.M)
     )
@@ -334,7 +376,9 @@ def main() -> int:
     print("ALL ROBLOX VERIFICATION CHECKS PASSED:")
     print(f"  - Validated default.project.json")
     print(f"  - Validated {len(EXPECTED_SCRIPTS)}/6 Luau scripts (balanced blocks, no deprecated APIs)")
-    print(f"  - Validated {len(EXPECTED_COUNTRIES)}/6 countries, {len(spot_entries)} regional spots, {len(expected_models)}/27 real siren models, and {len(remote_keys)} RemoteEvents")
+    print(
+        f"  - Validated {len(EXPECTED_COUNTRIES)}/6 countries, {len(spot_entries)} regional spots, {len(expected_models)}/27 real siren models, {len(expected_landmarks)}/32 iconic landmarks, and {len(remote_keys)} RemoteEvents"
+    )
     print(f"  - Validated WorldSirenTornado.rbxlx XML schema and byte-exact script embedding")
     return 0
 
