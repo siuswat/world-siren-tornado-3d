@@ -192,29 +192,88 @@ def main() -> int:
         if "BodyVelocity" in cleaned:
             failures.append(f"{fpath.name}: uses deprecated BodyVelocity")
 
-    # 3. Check SirenConfig country IDs, 12 real siren models & RemoteEvent consistency
+    # 3. Check SirenConfig country IDs, 27 real siren models, 13 spots & RemoteEvent consistency
     config_src = luau_texts.get("ReplicatedStorage/SirenConfig.luau", "")
+    world_builder_src = luau_texts.get("ServerScriptService/WorldBuilder.server.luau", "")
     for cid in EXPECTED_COUNTRIES:
         if f'"{cid}"' not in config_src:
             failures.append(f"SirenConfig missing country ID '{cid}'")
 
+    spots_blocks = re.findall(r"\bspots\s*=\s*\{", config_src)
+    if len(spots_blocks) < len(EXPECTED_COUNTRIES):
+        failures.append(f"Expected {len(EXPECTED_COUNTRIES)} country 'spots' blocks, found {len(spots_blocks)}")
+
+    spot_entries = re.findall(r"\bpadRadius\s*=", config_src)
+    if len(spot_entries) < 13:
+        failures.append(f"Expected at least 13 regional spots, found {len(spot_entries)}")
+
     expected_models = [
         "Federal Signal Thunderbolt 1000T",
         "Federal Signal 2001-130",
+        "Chrysler Air Raid Siren (V8)",
+        "Whelen WPS-2908 Omni",
+        "Federal Signal EOWS*612 (SiraTone)",
+        "ACA Penetrator-50 (P-50)",
+        "H.O.R. Siro-Drone",
         "Carter Brothers 4HP Double-Ended",
         "Gents of Leicester Tritone",
+        "Secomak CS8 Civil Defense",
+        "Klaxon GP12 Dual-Horn",
         "TOA TC-651M Bousai Musen",
         "TOA Vertical Horn Array",
+        "Yamaha MS-10 Motor Siren",
+        "UNI-PEX H-542 Coastal Array",
         "Elektror / Hörmann E57",
         "Hörmann HLS 273",
+        "Siemens Fm Si 40 Doppeldach",
+        "Sonnenburg SES 2400 (MoWaS)",
         "KM Europ 8-Port (RNA)",
         "Hörmann ECN 2400 (SAIP)",
+        "KM Europ 10-Port (S10)",
+        "Kockum Sonics Tyfon (EDF Dam)",
         "Hörmann ECN 3000 (Pikud HaOref)",
         "ATI Systems HPSS32 (Tzeva Adom)",
+        "Federal Signal Modulator 6024",
+        "Historic Haga S4A Rotor",
     ]
     for model_name in expected_models:
         if model_name not in config_src:
             failures.append(f"SirenConfig missing real siren model '{model_name}'")
+
+    expected_visual_types = [
+        "thunderbolt_1000t",
+        "fedsig_2001_130",
+        "chrysler_air_raid",
+        "whelen_wps2908",
+        "eows_612",
+        "aca_p50",
+        "hor_siro_drone",
+        "carter_4hp",
+        "gents_tritone",
+        "secomak_cs8",
+        "klaxon_gp12",
+        "toa_tc651m",
+        "toa_line_array",
+        "yamaha_ms10",
+        "unipex_coastal",
+        "elektror_e57",
+        "hormann_hls273",
+        "siemens_fmsi40",
+        "sonnenburg_ses2400",
+        "km_europ_8port",
+        "hormann_ecn2400",
+        "motralec_km10",
+        "kockum_tyfon",
+        "hormann_ecn3000",
+        "ati_hpss32",
+        "fedsig_modulator",
+        "haga_s4a_rotor",
+    ]
+    for vt in expected_visual_types:
+        if f'"{vt}"' not in config_src:
+            failures.append(f"SirenConfig missing visualType '{vt}'")
+        if f'"{vt}"' not in world_builder_src:
+            failures.append(f"WorldBuilder missing geometry branch for visualType '{vt}'")
 
     defined_remotes = set(
         re.findall(r"^\s*([A-Za-z0-9_]+)\s*=\s*\"([A-Za-z0-9_]+)\"", config_src, re.M)
@@ -275,7 +334,7 @@ def main() -> int:
     print("ALL ROBLOX VERIFICATION CHECKS PASSED:")
     print(f"  - Validated default.project.json")
     print(f"  - Validated {len(EXPECTED_SCRIPTS)}/6 Luau scripts (balanced blocks, no deprecated APIs)")
-    print(f"  - Validated {len(EXPECTED_COUNTRIES)}/6 countries, {len(expected_models)}/12 real siren models, and {len(remote_keys)} RemoteEvents")
+    print(f"  - Validated {len(EXPECTED_COUNTRIES)}/6 countries, {len(spot_entries)} regional spots, {len(expected_models)}/27 real siren models, and {len(remote_keys)} RemoteEvents")
     print(f"  - Validated WorldSirenTornado.rbxlx XML schema and byte-exact script embedding")
     return 0
 

@@ -358,17 +358,25 @@ sirenCommandRemote.OnServerEvent:Connect(function(player: Player, action: any, p
 	end
 end)
 
-teleportRemote.OnServerEvent:Connect(function(player: Player, countryId: any)
-	if typeof(countryId) ~= "string" then
+teleportRemote.OnServerEvent:Connect(function(player: Player, targetPayload: any)
+	if typeof(targetPayload) ~= "string" then
 		return
 	end
 	local targetPos = Vector3.new(0, 6, 16)
-	if countryId ~= "PLAZA" then
-		local country = SirenConfig.COUNTRIES[countryId]
+	if targetPayload ~= "PLAZA" then
+		local countryId, spotIdxStr = string.match(targetPayload, "^([A-Z]+):(%d+)$")
+		local resolvedId = if countryId then countryId else targetPayload
+		local spotIdx = if spotIdxStr then tonumber(spotIdxStr) else 1
+		local country = SirenConfig.COUNTRIES[resolvedId]
 		if not country then
 			return
 		end
-		targetPos = country.zoneCenter + Vector3.new(0, 6, 0)
+		local spot = if country.spots and spotIdx then country.spots[spotIdx] else nil
+		if spot then
+			targetPos = spot.center + Vector3.new(0, 6, 0)
+		else
+			targetPos = country.zoneCenter + Vector3.new(0, 6, 0)
+		end
 	end
 	local char = player.Character
 	if not char then
@@ -422,7 +430,9 @@ sirenDamageRequest.Event:Connect(function(sirenId: string, damage: number, attac
 			victoryAnnounced = true
 			alertBroadcastRemote:FireAllClients({
 				title = "GLOBAL SILENCE ACHIEVED",
-				message = "All 12 world sirens have been obliterated! Click Rebuild World to play again.",
+				message = "All "
+					.. tostring(SirenConfig.getTotalSirenCount())
+					.. " world sirens have been obliterated! Click Rebuild World to play again.",
 				color = Color3.fromRGB(250, 204, 64),
 				victory = true,
 			})

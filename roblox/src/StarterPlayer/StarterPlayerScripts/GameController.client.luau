@@ -111,7 +111,10 @@ local function makeMetricChip(name: string, labelText: string, valueText: string
 	return val
 end
 
-local intactValue = makeMetricChip("IntactChip", "INTACT SIRENS", "12 / 12", Color3.fromRGB(240, 245, 255))
+local totalWorldSirens = SirenConfig.getTotalSirenCount()
+local totalWorldSpots = SirenConfig.getTotalSpotCount()
+
+local intactValue = makeMetricChip("IntactChip", "INTACT SIRENS", tostring(totalWorldSirens) .. " / " .. tostring(totalWorldSirens), Color3.fromRGB(240, 245, 255))
 local activeValue = makeMetricChip("ActiveChip", "SOUNDING NOW", "0 ACTIVE", Color3.fromRGB(255, 190, 62))
 local formValue = makeMetricChip("FormChip", "PLAYER FORM", "OPERATOR", Color3.fromRGB(115, 210, 255))
 local scoreValue = makeMetricChip("ScoreChip", "STORM SCORE", "0 PTS", Color3.fromRGB(110, 224, 148))
@@ -194,8 +197,8 @@ local rebuildBtn = makeDockButton("RebuildBtn", "REBUILD WORLD", Color3.fromRGB(
 -- Global Siren Dispatch Panel
 local dispatchPanel = Instance.new("Frame")
 dispatchPanel.Name = "DispatchPanel"
-dispatchPanel.Size = UDim2.new(0, 600, 0, 440)
-dispatchPanel.Position = UDim2.new(0.5, -300, 0.5, -220)
+dispatchPanel.Size = UDim2.new(0, 660, 0, 490)
+dispatchPanel.Position = UDim2.new(0.5, -330, 0.5, -245)
 dispatchPanel.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
 dispatchPanel.BackgroundTransparency = 0.04
 dispatchPanel.Visible = false
@@ -218,7 +221,11 @@ panelTitle.Font = Enum.Font.GothamBold
 panelTitle.TextSize = 16
 panelTitle.TextColor3 = Color3.fromRGB(240, 245, 255)
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
-panelTitle.Text = "GLOBAL SIREN DISPATCH CONSOLE"
+panelTitle.Text = "GLOBAL SIREN DISPATCH CONSOLE ("
+	.. tostring(totalWorldSirens)
+	.. " SIRENS / "
+	.. tostring(totalWorldSpots)
+	.. " SPOTS)"
 panelTitle.Parent = panelHeader
 
 local closePanelBtn = Instance.new("TextButton")
@@ -250,14 +257,29 @@ type CountryRowRefs = {
 	statusLabel: TextLabel,
 	toggleBtn: TextButton,
 	modeBtn: TextButton,
+	towerBtns: { TextButton },
 }
 local countryRows: { [string]: CountryRowRefs } = {}
 
 for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	local country = SirenConfig.COUNTRIES[countryId]
+	local countryTotal = #country.towers
+	local numSpots = if country.spots then #country.spots else 1
+	local towerRowCount = math.max(1, math.ceil(countryTotal / 4))
+	local towersHeight = towerRowCount * 28 + (towerRowCount - 1) * 6
+
+	local goBtnWidth = if numSpots >= 3 then 38 else 46
+	local goGap = 4
+	local goGroupWidth = numSpots * goBtnWidth + math.max(0, numSpots - 1) * goGap
+	local rightPadding = 8
+	local modeBtnWidth = if numSpots >= 3 then 92 else 104
+	local toggleBtnWidth = if numSpots >= 3 then 82 else 90
+	local rightTotalWidth = goGroupWidth + 6 + modeBtnWidth + 6 + toggleBtnWidth + rightPadding
+	local textCutWidth = 54 + rightTotalWidth + 8
+
 	local row = Instance.new("Frame")
 	row.Name = "Row_" .. countryId
-	row.Size = UDim2.new(1, -8, 0, 66)
+	row.Size = UDim2.new(1, -8, 0, 68 + towersHeight + 8)
 	row.BackgroundColor3 = Color3.fromRGB(24, 30, 42)
 	row.BorderSizePixel = 0
 	row.Parent = countryScroll
@@ -268,14 +290,14 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	local flagFrame = Instance.new("Frame")
 	flagFrame.Name = "FlagIcon"
 	flagFrame.Size = UDim2.fromOffset(36, 24)
-	flagFrame.Position = UDim2.fromOffset(10, 21)
+	flagFrame.Position = UDim2.fromOffset(10, 20)
 	flagFrame.BorderSizePixel = 0
 	flagFrame.Parent = row
 	SirenConfig.populateFlagGui(countryId, flagFrame, false)
 	addStroke(flagFrame, Color3.fromRGB(70, 82, 102), 1)
 
 	local nameLbl = Instance.new("TextLabel")
-	nameLbl.Size = UDim2.new(1, -344, 0, 20)
+	nameLbl.Size = UDim2.new(1, -textCutWidth, 0, 20)
 	nameLbl.Position = UDim2.fromOffset(54, 6)
 	nameLbl.BackgroundTransparency = 1
 	nameLbl.Font = Enum.Font.GothamBold
@@ -287,7 +309,7 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	nameLbl.Parent = row
 
 	local modelLbl = Instance.new("TextLabel")
-	modelLbl.Size = UDim2.new(1, -344, 0, 16)
+	modelLbl.Size = UDim2.new(1, -textCutWidth, 0, 16)
 	modelLbl.Position = UDim2.fromOffset(54, 26)
 	modelLbl.BackgroundTransparency = 1
 	modelLbl.Font = Enum.Font.Gotham
@@ -299,19 +321,19 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	modelLbl.Parent = row
 
 	local statusLbl = Instance.new("TextLabel")
-	statusLbl.Size = UDim2.new(1, -344, 0, 16)
+	statusLbl.Size = UDim2.new(1, -textCutWidth, 0, 16)
 	statusLbl.Position = UDim2.fromOffset(54, 44)
 	statusLbl.BackgroundTransparency = 1
 	statusLbl.Font = Enum.Font.GothamSemibold
 	statusLbl.TextSize = 11
 	statusLbl.TextColor3 = Color3.fromRGB(130, 195, 145)
 	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
-	statusLbl.Text = "2/2 INTACT - STANDBY"
+	statusLbl.Text = tostring(countryTotal) .. "/" .. tostring(countryTotal) .. " INTACT - STANDBY"
 	statusLbl.Parent = row
 
 	local toggleBtn = Instance.new("TextButton")
-	toggleBtn.Size = UDim2.fromOffset(96, 36)
-	toggleBtn.Position = UDim2.new(1, -282, 0.5, -18)
+	toggleBtn.Size = UDim2.fromOffset(toggleBtnWidth, 36)
+	toggleBtn.Position = UDim2.new(1, -(goGroupWidth + 6 + modeBtnWidth + 6 + toggleBtnWidth + rightPadding), 0, 14)
 	toggleBtn.BackgroundColor3 = Color3.fromRGB(205, 82, 42)
 	toggleBtn.Font = Enum.Font.GothamBold
 	toggleBtn.TextSize = 12
@@ -321,8 +343,8 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	addCorner(toggleBtn, 6)
 
 	local modeBtn = Instance.new("TextButton")
-	modeBtn.Size = UDim2.fromOffset(112, 36)
-	modeBtn.Position = UDim2.new(1, -178, 0.5, -18)
+	modeBtn.Size = UDim2.fromOffset(modeBtnWidth, 36)
+	modeBtn.Position = UDim2.new(1, -(goGroupWidth + 6 + modeBtnWidth + rightPadding), 0, 14)
 	modeBtn.BackgroundColor3 = Color3.fromRGB(52, 62, 82)
 	modeBtn.Font = Enum.Font.GothamSemibold
 	modeBtn.TextSize = 11
@@ -331,16 +353,60 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	modeBtn.Parent = row
 	addCorner(modeBtn, 6)
 
-	local goBtn = Instance.new("TextButton")
-	goBtn.Size = UDim2.fromOffset(52, 36)
-	goBtn.Position = UDim2.new(1, -58, 0.5, -18)
-	goBtn.BackgroundColor3 = Color3.fromRGB(40, 110, 185)
-	goBtn.Font = Enum.Font.GothamBold
-	goBtn.TextSize = 12
-	goBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	goBtn.Text = "GO"
-	goBtn.Parent = row
-	addCorner(goBtn, 6)
+	for sIdx = 1, numSpots do
+		local offsetFromRight = rightPadding + (numSpots - sIdx) * (goBtnWidth + goGap) + goBtnWidth
+		local goBtn = Instance.new("TextButton")
+		goBtn.Name = "GoBtn_" .. tostring(sIdx)
+		goBtn.Size = UDim2.fromOffset(goBtnWidth, 36)
+		goBtn.Position = UDim2.new(1, -offsetFromRight, 0, 14)
+		goBtn.BackgroundColor3 = Color3.fromRGB(38 + sIdx * 6, 102 + sIdx * 10, 178 + sIdx * 10)
+		goBtn.Font = Enum.Font.GothamBold
+		goBtn.TextSize = if numSpots >= 3 then 10 else 11
+		goBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		goBtn.Text = "GO " .. tostring(sIdx)
+		goBtn.Parent = row
+		addCorner(goBtn, 6)
+
+		goBtn.Activated:Connect(function()
+			teleportRemote:FireServer(countryId .. ":" .. tostring(sIdx))
+		end)
+	end
+
+	-- Individual siren toggle buttons (#1–#N) in a clean 4-column grid
+	local towersRow = Instance.new("Frame")
+	towersRow.Name = "TowersRow"
+	towersRow.Size = UDim2.new(1, -20, 0, towersHeight)
+	towersRow.Position = UDim2.fromOffset(10, 68)
+	towersRow.BackgroundTransparency = 1
+	towersRow.Parent = row
+
+	local towersGrid = Instance.new("UIGridLayout")
+	towersGrid.CellSize = UDim2.new(0.25, -5, 0, 28)
+	towersGrid.CellPadding = UDim2.fromOffset(6, 6)
+	towersGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	towersGrid.Parent = towersRow
+
+	local towerBtns: { TextButton } = {}
+	for idx, tower in ipairs(country.towers) do
+		local tBtn = Instance.new("TextButton")
+		tBtn.Name = "TowerBtn_" .. tostring(idx)
+		tBtn.LayoutOrder = idx
+		tBtn.BackgroundColor3 = Color3.fromRGB(34, 42, 58)
+		tBtn.Font = Enum.Font.GothamSemibold
+		tBtn.TextSize = 10
+		tBtn.TextColor3 = Color3.fromRGB(224, 232, 245)
+		tBtn.TextTruncate = Enum.TextTruncate.AtEnd
+		tBtn.Text = "#" .. tostring(idx) .. " " .. tower.shortName
+		tBtn.Parent = towersRow
+		addCorner(tBtn, 5)
+		addStroke(tBtn, Color3.fromRGB(58, 70, 92), 1)
+
+		local sirenId = countryId .. "_" .. tostring(idx)
+		tBtn.Activated:Connect(function()
+			sirenCommandRemote:FireServer("toggle_siren", sirenId)
+		end)
+		table.insert(towerBtns, tBtn)
+	end
 
 	toggleBtn.Activated:Connect(function()
 		sirenCommandRemote:FireServer("toggle_country", countryId)
@@ -348,14 +414,12 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	modeBtn.Activated:Connect(function()
 		sirenCommandRemote:FireServer("set_mode", { countryId = countryId })
 	end)
-	goBtn.Activated:Connect(function()
-		teleportRemote:FireServer(countryId)
-	end)
 
 	countryRows[countryId] = {
 		statusLabel = statusLbl,
 		toggleBtn = toggleBtn,
 		modeBtn = modeBtn,
+		towerBtns = towerBtns,
 	}
 end
 
@@ -374,7 +438,7 @@ footerLayout.Parent = panelFooter
 
 local function makeFooterBtn(text: string, bg: Color3): TextButton
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(168, 38)
+	b.Size = UDim2.fromOffset(196, 38)
 	b.BackgroundColor3 = bg
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 12
@@ -418,7 +482,9 @@ vicBody.Font = Enum.Font.Gotham
 vicBody.TextSize = 14
 vicBody.TextWrapped = true
 vicBody.TextColor3 = Color3.fromRGB(220, 228, 242)
-vicBody.Text = "All 12 country sirens have been demolished by tornado fury. Rebuild the world to trigger another global alarm storm."
+vicBody.Text = "All "
+	.. tostring(totalWorldSirens)
+	.. " country sirens have been demolished by tornado fury. Rebuild the world to trigger another global alarm storm."
 vicBody.Parent = victoryOverlay
 
 local vicRebuildBtn = Instance.new("TextButton")
@@ -437,9 +503,11 @@ local function refreshUi()
 	local totalActive = 0
 
 	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local country = SirenConfig.COUNTRIES[countryId]
+		local countryTotal = #country.towers
 		local intact = 0
 		local active = 0
-		local mode = SirenConfig.COUNTRIES[countryId].defaultMode
+		local mode = country.defaultMode
 		for _, st in pairs(sirenStates) do
 			if st.countryId == countryId then
 				mode = st.mode
@@ -458,25 +526,40 @@ local function refreshUi()
 		if refs then
 			refs.modeBtn.Text = mode
 			if intact == 0 then
-				refs.statusLabel.Text = "0/2 INTACT - DESTROYED"
+				refs.statusLabel.Text = "0/" .. tostring(countryTotal) .. " INTACT - DESTROYED"
 				refs.statusLabel.TextColor3 = Color3.fromRGB(235, 92, 86)
 				refs.toggleBtn.Text = "OFFLINE"
 				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(58, 62, 72)
 			elseif active > 0 then
-				refs.statusLabel.Text = tostring(intact) .. "/2 INTACT - SOUNDING"
+				refs.statusLabel.Text = tostring(intact) .. "/" .. tostring(countryTotal) .. " INTACT - SOUNDING"
 				refs.statusLabel.TextColor3 = Color3.fromRGB(255, 195, 68)
 				refs.toggleBtn.Text = "SILENCE"
 				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(64, 152, 92)
 			else
-				refs.statusLabel.Text = tostring(intact) .. "/2 INTACT - STANDBY"
+				refs.statusLabel.Text = tostring(intact) .. "/" .. tostring(countryTotal) .. " INTACT - STANDBY"
 				refs.statusLabel.TextColor3 = Color3.fromRGB(130, 195, 145)
 				refs.toggleBtn.Text = "ACTIVATE"
 				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(205, 82, 42)
 			end
+
+			for idx, tBtn in ipairs(refs.towerBtns) do
+				local sirenId = countryId .. "_" .. tostring(idx)
+				local st = sirenStates[sirenId]
+				if st and st.destroyed then
+					tBtn.BackgroundColor3 = Color3.fromRGB(48, 30, 34)
+					tBtn.TextColor3 = Color3.fromRGB(165, 110, 110)
+				elseif st and st.active then
+					tBtn.BackgroundColor3 = Color3.fromRGB(196, 118, 32)
+					tBtn.TextColor3 = Color3.fromRGB(255, 250, 235)
+				else
+					tBtn.BackgroundColor3 = Color3.fromRGB(34, 42, 58)
+					tBtn.TextColor3 = Color3.fromRGB(224, 232, 245)
+				end
+			end
 		end
 	end
 
-	intactValue.Text = tostring(totalIntact) .. " / 12"
+	intactValue.Text = tostring(totalIntact) .. " / " .. tostring(totalWorldSirens)
 	activeValue.Text = tostring(totalActive) .. " ACTIVE"
 	scoreValue.Text = tostring(tornadoState.score) .. " PTS"
 

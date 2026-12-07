@@ -1,6 +1,6 @@
 # World Siren & Tornado Simulator 3D
 
-An interactive 3D simulation sandbox where players can **activate 12 authentic real-world outdoor emergency sirens across 6 countries** (`USA`, `UK`, `Japan`, `Germany`, `France`, `Israel`) and **transform into an EF1–EF5 Tornado** to tear down the siren towers, landmarks, and surrounding scenery.
+An interactive 3D simulation sandbox where players can **activate 27 authentic real-world outdoor emergency sirens across 6 countries and 13 regional spots** (`USA`, `UK`, `Japan`, `Germany`, `France`, `Israel` — 2–3 spots and 4–7 sirens per country) and **transform into an EF1–EF5 Tornado** to tear down the siren towers, landmarks, and surrounding scenery.
 
 This repository contains **two complete playable implementations**:
 
@@ -14,7 +14,7 @@ This repository contains **two complete playable implementations**:
 ### 1. Play in Browser (WebGL 3D + Procedural Web Audio)
 
 - Open [`index.html`](./index.html) directly in any modern browser, **or** enable **GitHub Pages** on `main` (`/`) to play directly online.
-- Runs completely offline/standalone with zero external 3D library CDNs — custom WebGL GLSL shaders render all 12 3D siren towers, waving 3D country flags, volumetric sweeping acoustic beams, terrain, mountains, and an 18-layer 3D tornado funnel, paired with synthesized multi-harmonic Web Audio with outdoor echo reverb and motor spin-up/coast-down inertia.
+- Runs completely offline/standalone with zero external 3D library CDNs — custom WebGL GLSL shaders with metallic/roughness surface shading and Fresnel rim lighting render all 27 detailed multi-part 3D siren towers across 13 regional pads, waving 3D country flags, volumetric sweeping acoustic beams, terrain, mountains, and an 18-layer 3D tornado funnel, paired with synthesized multi-harmonic Web Audio with outdoor echo reverb and motor spin-up/coast-down inertia.
 
 ### 2. Open in Roblox Studio
 
@@ -34,24 +34,40 @@ This repository contains **two complete playable implementations**:
 | **Orbit 3D Camera** | Right-Drag (or `Shift + Drag` / `Q` & `R`) | Right-Drag |
 | **Zoom Camera** | Mouse Scroll Wheel | Mouse Scroll Wheel |
 | **Switch Camera Preset** | `C` or **Cam: Follow / Storm / Aerial [C]** | — |
-| **Activate / Silence Siren** | Click 3D Tower, press `E`, or use **Dispatch Panel** | Press `E` at tower box or open Dispatch Console (`M`) |
+| **Activate / Silence Siren** | Click 3D Tower, press `E`, or use **`#1`–`#7`** tower toggles & country switches in **Dispatch Panel** | Press `E` at tower box or open Dispatch Console (`M`) and use **`#1`–`#7`** / country toggles |
 | **Become / Exit Tornado** | `T` or **Become Tornado [T]** | `T` or **BECOME TORNADO** |
 | **Vortex Surge (Boost)** | Hold `Space` or `Shift` (or **Hold Surge**) | Hold `Shift` or **VORTEX SURGE** |
-| **Quick Jump / Teleport** | Click Mini-Radar or **Jump Here** | Click **GO** in Dispatch Console |
+| **Quick Jump / Teleport** | Click Mini-Radar or any regional **Jump** button (`Spot 1` / `Spot 2` / `Spot 3`) | Click **`GO 1`**, **`GO 2`**, or **`GO 3`** next to a country in Dispatch Console |
 | **Rebuild All** | Click **Rebuild World** | Click **REBUILD WORLD** |
 
 ---
 
-## 12 Real-World Siren Models & Flag Signals
+## Tornado EF1–EF5 Progression
 
-| Country | Tower #1 | Tower #2 | Hardware & Acoustic Characteristics | Signal Modes |
+Destroying siren towers and surrounding country props increases your **Destruction Score**, upgrading the tornado through five Enhanced Fujita tiers (`EF1` → `EF5`) with expanded core radius, speed, and damage:
+
+| Tier | Score Threshold |
+| :--- | :--- |
+| **EF1** | `0` |
+| **EF2** | `300` |
+| **EF3** | `800` |
+| **EF4** | `1,500` |
+| **EF5** | `2,400` |
+
+---
+
+## 27 Real-World Siren Models & 13 Regional Spots
+
+Five countries feature **2 distinct regional spots** (`#1` & `#2` on Spot 1, `#3` & `#4` on Spot 2), while the **United States** expands to **3 regional spots** (`#5`–`#7` on Spot 3), connected to the central Dispatch Plaza:
+
+| Country & Regional Spots | Towers `#1` & `#2` (Spot 1) | Towers `#3`–`#7` (Spots 2–3) | Hardware & Acoustic Characteristics | Signal Modes |
 | :--- | :--- | :--- | :--- | :--- |
-| **United States (`USA`)** | **Federal Signal Thunderbolt 1000T** *(Federal Signal)* | **Federal Signal 2001-130** *(Federal Signal)* | `#1`: 4/5-port supercharged rotary chopper, 440/550 Hz, 4 RPM rotating 55° beam, ground blower cabinet & riser pipe<br>`#2`: 6-port unidirectional rotating siren, 790 Hz steady (470–790 Hz wail), 3 RPM 60° beam, twin battery boxes | `Alert`, `Wail`, `Hi-Lo` |
-| **United Kingdom (`UK`)** | **Carter Brothers 4HP Double-Ended** *(Carter & Co.)* | **Gents of Leicester Tritone** *(Gent & Co.)* | `#1`: 10/12-port WWII cast-iron dual rotor, 400/480 Hz minor third (4.8s spin-up / 8.5s coast-down)<br>`#2`: 10/12/15-port municipal air raid siren, 380/456/570 Hz chord (4.4s spin-up / 7.8s coast-down) | `Air Raid Wail`, `All Clear`, `Flood Alert` |
-| **Japan (`JPN`)** | **TOA TC-651M Bousai Musen** *(TOA Corp.)* | **TOA Vertical Horn Array** *(TOA Corp.)* | `#1`: 4× weatherproof aluminum reflex horns + angled solar panel + Yagi radio antenna, 587 Hz base<br>`#2`: Stacked directional tsunami line-array mast, 420–900 Hz | `J-Alert`, `Tsunami Wail`, `Chime Test` |
-| **Germany (`DEU`)** | **Elektror / Hörmann E57** *(Elektror / Hörmann)* | **Hörmann HLS 273** *(Hörmann)* | `#1`: 9-port 5 kW motor siren with conical *Schutzdach* cap, 420 Hz @ 2,800 RPM (3.2s spin-up / 6.2s coast-down)<br>`#2`: Compressed-air 4-square-horn pneumatic siren, 120 dB(A), 420 Hz, ground air-tank bunker (0.35s/0.55s) | `Warnung`, `Feueralarm`, `Entwarnung` |
-| **France (`FRA`)** | **KM Europ 8-Port (RNA)** *(KM Europ)* | **Hörmann ECN 2400 (SAIP)** *(Hörmann)* | `#1`: 8-port electromechanical civil defense siren, 380 Hz (1.5s wind-up / 6.8s coast-down)<br>`#2`: SAIP 4-tier rectangular electronic horn mast, 380–530 Hz | `Signal National`, `Monthly Test`, `All Clear` |
-| **Israel (`ISR`)** | **Hörmann ECN 3000 (Pikud HaOref)** *(Hörmann)* | **ATI Systems HPSS32 (Tzeva Adom)** *(ATI Systems)* | `#1`: 12-horn electronic array with aviation strobe, *Azaka* 400–780 Hz<br>`#2`: 4 stacked circular omni projector discs with red collar, Red Alert electronic warble | `Red Alert`, `Pulse Alert`, `Test` |
+| **United States (`USA`)**<br>*Spot 1:* Midwest Plains<br>*Spot 2:* Tornado Alley West<br>*Spot 3:* Great Lakes & Metro NY | `#1` **Federal Signal Thunderbolt 1000T** *(Federal Signal)*<br>`#2` **Federal Signal 2001-130** *(Federal Signal)* | *Spot 2:*<br>`#3` **Chrysler Air Raid Siren (V8)** *(Chrysler)*<br>`#4` **Whelen WPS-2908 Omni** *(Whelen)*<br>*Spot 3:*<br>`#5` **Federal Signal EOWS*612 (SiraTone)** *(Federal Signal)*<br>`#6` **ACA Penetrator-50 (P-50)** *(ACA)*<br>`#7` **H.O.R. Siro-Drone** *(H.O.R. Co.)* | `#1`: 4/5-port supercharged rotary chopper, 440/550 Hz, 4 RPM rotating beam + blower cabinet<br>`#2`: 6-port unidirectional rotating siren, 790 Hz steady (470–790 Hz wail), 3 RPM 60° beam, twin battery boxes<br>`#3`: 180 hp Hemi V8 6-horn rotary siren, 400 Hz, 138 dB, 2 RPM rotating<br>`#4`: 8-cell omnidirectional electronic speaker stack, 640–1000 Hz<br>`#5`: Elevated 12-horn electronic SiraTone head over octagonal housing, 620/930/1240 Hz (Hi-Lo 580/840 Hz)<br>`#6`: Heavy 50 HP directional dual-tone rotating trumpet siren (3 RPM), 460/690/920 Hz<br>`#7`: Domed dual-shroud rooftop civil-defense motor siren, 420/600/840 Hz | `Alert`, `Wail`, `Hi-Lo` |
+| **United Kingdom (`UK`)**<br>*Spot 1:* London Sector<br>*Spot 2:* Midlands Outpost | `#1` **Carter Brothers 4HP Double-Ended** *(Carter & Co.)*<br>`#2` **Gents of Leicester Tritone** *(Gent & Co.)* | `#3` **Secomak CS8 Civil Defense** *(Secomak)*<br>`#4` **Klaxon GP12 Dual-Horn** *(Klaxon)* | `#1`: 10/12-port WWII cast-iron dual rotor, 400/480 Hz minor third<br>`#2`: 10/12/15-port municipal air raid siren, 380/456/570 Hz chord<br>`#3`: 8-port cast-iron Cold War / flood civil defense stator, 560 Hz<br>`#4`: 12-port twin-trumpet industrial siren, 620 Hz | `Air Raid Wail`, `All Clear`, `Flood Alert` |
+| **Japan (`JPN`)**<br>*Spot 1:* Tokyo Bay<br>*Spot 2:* Pacific Tsunami Coast | `#1` **TOA TC-651M Bousai Musen** *(TOA Corp.)*<br>`#2` **TOA Vertical Horn Array** *(TOA Corp.)* | `#3` **Yamaha MS-10 Motor Siren** *(Yamaha)*<br>`#4` **UNI-PEX H-542 Coastal Array** *(UNI-PEX)* | `#1`: 4× weatherproof aluminum reflex horns + angled solar panel + Yagi radio antenna<br>`#2`: Stacked directional tsunami line-array loudspeaker mast, 420–900 Hz<br>`#3`: Electromechanical fire-watchtower motor siren, 500 Hz<br>`#4`: 8-horn dual-tier tsunami broadcast mast, 460–920 Hz | `J-Alert`, `Tsunami Wail`, `Chime Test` |
+| **Germany (`DEU`)**<br>*Spot 1:* Bavaria Sector<br>*Spot 2:* Rhine Industrial | `#1` **Elektror / Hörmann E57** *(Elektror / Hörmann)*<br>`#2` **Hörmann HLS 273** *(Hörmann)* | `#3` **Siemens Fm Si 40 Doppeldach** *(Siemens)*<br>`#4` **Sonnenburg SES 2400 (MoWaS)** *(Sonnenburg)* | `#1`: 9-port 5 kW motor siren with conical *Schutzdach* cap, 420 Hz @ 2,800 RPM<br>`#2`: Compressed-air 4-square-horn pneumatic siren, 120 dB(A), 420 Hz, ground air-tank bunker<br>`#3`: Historic double-roof 9-port motor siren, 400 Hz<br>`#4`: 16-horn MoWaS electronic civil defense array, 420 Hz Warntag | `Warnung`, `Feueralarm`, `Entwarnung` |
+| **France (`FRA`)**<br>*Spot 1:* Paris Basin<br>*Spot 2:* Rhône Valley | `#1` **KM Europ 8-Port (RNA)** *(KM Europ)*<br>`#2` **Hörmann ECN 2400 (SAIP)** *(Hörmann)* | `#3` **KM Europ 10-Port (S10)** *(KM Europ)*<br>`#4` **Kockum Sonics Tyfon (EDF Dam)** *(Kockum Sonics)* | `#1`: 8-port electromechanical civil defense siren, 380 Hz (fast wind-up / long coast-down)<br>`#2`: SAIP 4-tier rectangular electronic horn mast, 380–530 Hz<br>`#3`: 10-port high-output RNA stator, 435 Hz<br>`#4`: Twin compressed-air hydroelectric dam warning horn, 370/466 Hz | `Signal National`, `Monthly Test`, `All Clear` |
+| **Israel (`ISR`)**<br>*Spot 1:* Coastal Plain<br>*Spot 2:* Negev Outpost | `#1` **Hörmann ECN 3000 (Pikud HaOref)** *(Hörmann)*<br>`#2` **ATI Systems HPSS32 (Tzeva Adom)** *(ATI Systems)* | `#3` **Federal Signal Modulator 6024** *(Federal Signal)*<br>`#4` **Historic Haga S4A Rotor** *(Haga)* | `#1`: 12-horn electronic array with aviation strobe, *Azaka* 400–780 Hz<br>`#2`: 4 stacked circular omni projector discs with red collar, Red Alert warble<br>`#3`: 6-tier omnidirectional electronic speaker stack (*Azaka*)<br>`#4`: Classic civil-defense motor rotor siren, 420 Hz *Azaka* | `Red Alert`, `Pulse Alert`, `Test` |
 
 ---
 

@@ -49,7 +49,7 @@
 				<string name="Name">SirenConfig</string>
 				<ProtectedString name="Source"><![CDATA[--!strict
 -- Shared configuration for World Siren & Tornado Sandbox
--- Lists all 12 real-world outdoor warning siren models across 6 countries.
+-- Lists all 24 real-world outdoor warning siren models across 6 countries and 12 regional spots.
 -- To assign custom Roblox Creator Store audio IDs per tower, replace any `soundId` below.
 
 local SirenConfig = {}
@@ -71,11 +71,13 @@ SirenConfig.REMOTES = {
 	TeleportCountry = "TeleportCountry",
 }
 
--- Hexagon layout around Global Dispatch Plaza at (0, 0, 0)
-local HEX_RADIUS = 175
-local function hexPos(angleDeg: number): Vector3
+-- Two-ring polar layout around Global Dispatch Plaza at (0, 0, 0) inside [-338, 338]
+local INNER_RADIUS = 150
+local OUTER_RADIUS = 258
+local USA_OUTPOST_RADIUS = 276
+local function polarPos(angleDeg: number, radius: number): Vector3
 	local rad = math.rad(angleDeg)
-	return Vector3.new(math.round(math.cos(rad) * HEX_RADIUS), 0, math.round(math.sin(rad) * HEX_RADIUS))
+	return Vector3.new(math.round(math.cos(rad) * radius), 0, math.round(math.sin(rad) * radius))
 end
 
 SirenConfig.COUNTRIES = {
@@ -83,11 +85,12 @@ SirenConfig.COUNTRIES = {
 		id = "USA",
 		name = "United States",
 		code = "USA",
-		sirenModel = "Thunderbolt 1000T & FS 2001-130",
-		zoneCenter = hexPos(-90),
-		sirenOffsets = {
-			Vector3.new(-28, 0, -18),
-			Vector3.new(28, 0, 18),
+		sirenModel = "Thunderbolt · 2001 · V8 · Whelen · EOWS 612 · P-50 · Siro-Drone",
+		zoneCenter = polarPos(-90, INNER_RADIUS),
+		spots = {
+			{ name = "Midwest Plains", center = polarPos(-90, INNER_RADIUS), padRadius = 54 },
+			{ name = "Tornado Alley West", center = polarPos(-120, OUTER_RADIUS), padRadius = 50 },
+			{ name = "Great Lakes & Metro NY", center = polarPos(-90, USA_OUTPOST_RADIUS), padRadius = 48 },
 		},
 		groundColor = Color3.fromRGB(115, 138, 84),
 		accentColor = Color3.fromRGB(238, 186, 48),
@@ -114,7 +117,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Federal Signal",
 				specs = "4/5-port supercharged · 440/550 Hz · 4 RPM",
 				visualType = "thunderbolt_1000t",
-				offset = Vector3.new(-28, 0, -18),
+				spotIndex = 1,
+				offset = Vector3.new(-26, 0, -16),
 				rotates = true,
 				rotarySpeed = 2.6,
 				spinUpSec = 1.9,
@@ -131,7 +135,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Federal Signal",
 				specs = "6-port rotary · 790 Hz (470–790 wail) · 3 RPM",
 				visualType = "fedsig_2001_130",
-				offset = Vector3.new(28, 0, 18),
+				spotIndex = 1,
+				offset = Vector3.new(26, 0, 16),
 				rotates = true,
 				rotarySpeed = 2.0,
 				spinUpSec = 3.4,
@@ -142,17 +147,107 @@ SirenConfig.COUNTRIES = {
 				maxPitch = 1.38,
 				soundId = "rbxassetid://9114221580",
 			},
+			{
+				modelName = "Chrysler Air Raid Siren (V8)",
+				shortName = "Chrysler V8",
+				manufacturer = "Chrysler / Bell Labs",
+				specs = "180 hp Hemi V8 6-horn · 400 Hz · 138 dB · 2 RPM",
+				visualType = "chrysler_air_raid",
+				spotIndex = 2,
+				offset = Vector3.new(-23, 0, -14),
+				rotates = true,
+				rotarySpeed = 1.4,
+				spinUpSec = 4.5,
+				coastDownSec = 9.0,
+				pattern = "steady_rotary",
+				basePitch = 0.86,
+				minPitch = 0.62,
+				maxPitch = 1.08,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Whelen WPS-2908 Omni",
+				shortName = "Whelen WPS-2908",
+				manufacturer = "Whelen Engineering",
+				specs = "8-cell omni speaker stack · 640–1000 Hz electronic",
+				visualType = "whelen_wps2908",
+				spotIndex = 2,
+				offset = Vector3.new(23, 0, 14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "steady_rotary",
+				basePitch = 1.18,
+				minPitch = 0.84,
+				maxPitch = 1.44,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Federal Signal EOWS*612 (SiraTone)",
+				shortName = "EOWS 612",
+				manufacturer = "Federal Signal",
+				specs = "6× DR-42 circular horns (12 drivers) · 1200W · 124 dB · 2 RPM",
+				visualType = "eows_612",
+				spotIndex = 3,
+				offset = Vector3.new(-24, 0, -10),
+				rotates = true,
+				rotarySpeed = 1.6,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "steady_rotary",
+				basePitch = 1.12,
+				minPitch = 0.80,
+				maxPitch = 1.42,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "ACA Penetrator-50 (P-50)",
+				shortName = "ACA P-50",
+				manufacturer = "Alerting Communicators of America",
+				specs = "50 HP 8/12-port dual-tone mega-horn · 460/690 Hz · 135 dB · 3 RPM",
+				visualType = "aca_p50",
+				spotIndex = 3,
+				offset = Vector3.new(24, 0, -10),
+				rotates = true,
+				rotarySpeed = 2.1,
+				spinUpSec = 3.6,
+				coastDownSec = 9.0,
+				pattern = "steady_rotary",
+				basePitch = 0.94,
+				minPitch = 0.66,
+				maxPitch = 1.24,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "H.O.R. Siro-Drone",
+				shortName = "Siro-Drone",
+				manufacturer = "Harry O. Ricci Siren & Signal",
+				specs = "7.5 HP 7/10-port dual-louver vertical omni · 420/600 Hz (NYC CD)",
+				visualType = "hor_siro_drone",
+				spotIndex = 3,
+				offset = Vector3.new(0, 0, 22),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 3.5,
+				coastDownSec = 7.2,
+				pattern = "steady_rotary",
+				basePitch = 0.90,
+				minPitch = 0.64,
+				maxPitch = 1.18,
+				soundId = "rbxassetid://9114221580",
+			},
 		},
 	},
 	UK = {
 		id = "UK",
 		name = "United Kingdom",
 		code = "UK",
-		sirenModel = "Carter 4HP & Gents Tritone",
-		zoneCenter = hexPos(-30),
-		sirenOffsets = {
-			Vector3.new(-26, 0, 18),
-			Vector3.new(26, 0, -18),
+		sirenModel = "Carter 4HP · Gents · Secomak CS8 · Klaxon",
+		zoneCenter = polarPos(-30, INNER_RADIUS),
+		spots = {
+			{ name = "London Sector", center = polarPos(-30, INNER_RADIUS), padRadius = 54 },
+			{ name = "Midlands Outpost", center = polarPos(-60, OUTER_RADIUS), padRadius = 50 },
 		},
 		groundColor = Color3.fromRGB(82, 122, 86),
 		accentColor = Color3.fromRGB(224, 152, 42),
@@ -179,7 +274,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Carter & Co.",
 				specs = "10/12-port WWII dual rotor · 400/480 Hz",
 				visualType = "carter_4hp",
-				offset = Vector3.new(-26, 0, 18),
+				spotIndex = 1,
+				offset = Vector3.new(-26, 0, 16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 4.8,
@@ -196,7 +292,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Gent & Co.",
 				specs = "10/12/15-port municipal · 380/456/570 Hz",
 				visualType = "gents_tritone",
-				offset = Vector3.new(26, 0, -18),
+				spotIndex = 1,
+				offset = Vector3.new(26, 0, -16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 4.4,
@@ -207,17 +304,53 @@ SirenConfig.COUNTRIES = {
 				maxPitch = 1.22,
 				soundId = "rbxassetid://9114221580",
 			},
+			{
+				modelName = "Secomak CS8 Civil Defense",
+				shortName = "Secomak CS8",
+				manufacturer = "Secomak",
+				specs = "8-port cast-iron stator · 560 Hz Cold War / flood",
+				visualType = "secomak_cs8",
+				spotIndex = 2,
+				offset = Vector3.new(-23, 0, 14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 2.8,
+				coastDownSec = 6.2,
+				pattern = "air_raid_wail",
+				basePitch = 1.06,
+				minPitch = 0.66,
+				maxPitch = 1.32,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Klaxon GP12 Dual-Horn",
+				shortName = "Klaxon GP12",
+				manufacturer = "Klaxon Ltd.",
+				specs = "12-port twin-trumpet industrial · 620 Hz",
+				visualType = "klaxon_gp12",
+				spotIndex = 2,
+				offset = Vector3.new(23, 0, -14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 2.4,
+				coastDownSec = 5.4,
+				pattern = "air_raid_wail",
+				basePitch = 1.14,
+				minPitch = 0.72,
+				maxPitch = 1.38,
+				soundId = "rbxassetid://9114221580",
+			},
 		},
 	},
 	JPN = {
 		id = "JPN",
 		name = "Japan",
 		code = "JPN",
-		sirenModel = "TOA TC-651M & Line Array",
-		zoneCenter = hexPos(30),
-		sirenOffsets = {
-			Vector3.new(-26, 0, -20),
-			Vector3.new(26, 0, 20),
+		sirenModel = "TOA TC-651M · Line Array · Yamaha · UNI-PEX",
+		zoneCenter = polarPos(30, INNER_RADIUS),
+		spots = {
+			{ name = "Tokyo Bay", center = polarPos(30, INNER_RADIUS), padRadius = 54 },
+			{ name = "Pacific Tsunami Coast", center = polarPos(0, OUTER_RADIUS), padRadius = 50 },
 		},
 		groundColor = Color3.fromRGB(104, 134, 102),
 		accentColor = Color3.fromRGB(224, 62, 82),
@@ -244,7 +377,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "TOA Corp.",
 				specs = "4x aluminum reflex horn · J-Alert / Chime",
 				visualType = "toa_tc651m",
-				offset = Vector3.new(-26, 0, -20),
+				spotIndex = 1,
+				offset = Vector3.new(-26, 0, -16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 0.08,
@@ -261,7 +395,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "TOA Corp.",
 				specs = "Tsunami line-array mast · 420–900 Hz",
 				visualType = "toa_line_array",
-				offset = Vector3.new(26, 0, 20),
+				spotIndex = 1,
+				offset = Vector3.new(26, 0, 16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 0.08,
@@ -272,17 +407,53 @@ SirenConfig.COUNTRIES = {
 				maxPitch = 1.42,
 				soundId = "rbxassetid://9114221580",
 			},
+			{
+				modelName = "Yamaha MS-10 Motor Siren",
+				shortName = "Yamaha MS-10",
+				manufacturer = "Yamaha / Osaka Siren",
+				specs = "Electromechanical fire-watchtower siren · 500 Hz",
+				visualType = "yamaha_ms10",
+				spotIndex = 2,
+				offset = Vector3.new(-23, 0, -14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 3.6,
+				coastDownSec = 7.5,
+				pattern = "air_raid_wail",
+				basePitch = 0.96,
+				minPitch = 0.62,
+				maxPitch = 1.24,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "UNI-PEX H-542 Coastal Array",
+				shortName = "UNI-PEX H-542",
+				manufacturer = "UNI-PEX Corp.",
+				specs = "8-horn dual-tier tsunami broadcast mast · 460–920 Hz",
+				visualType = "unipex_coastal",
+				spotIndex = 2,
+				offset = Vector3.new(23, 0, 14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "j_alert",
+				basePitch = 1.28,
+				minPitch = 0.94,
+				maxPitch = 1.52,
+				soundId = "rbxassetid://9114221580",
+			},
 		},
 	},
 	DEU = {
 		id = "DEU",
 		name = "Germany",
 		code = "DEU",
-		sirenModel = "Elektror E57 & Hörmann HLS 273",
-		zoneCenter = hexPos(90),
-		sirenOffsets = {
-			Vector3.new(-28, 0, 16),
-			Vector3.new(28, 0, -16),
+		sirenModel = "E57 · HLS 273 · Siemens Fm Si 40 · SES 2400",
+		zoneCenter = polarPos(90, INNER_RADIUS),
+		spots = {
+			{ name = "Bavaria Sector", center = polarPos(90, INNER_RADIUS), padRadius = 54 },
+			{ name = "Rhine Industrial", center = polarPos(60, OUTER_RADIUS), padRadius = 50 },
 		},
 		groundColor = Color3.fromRGB(92, 118, 84),
 		accentColor = Color3.fromRGB(232, 174, 42),
@@ -309,7 +480,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Elektror / Hörmann",
 				specs = "9-port 5 kW motor · 420 Hz @ 2,800 RPM",
 				visualType = "elektror_e57",
-				offset = Vector3.new(-28, 0, 16),
+				spotIndex = 1,
+				offset = Vector3.new(-26, 0, 16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 3.2,
@@ -326,7 +498,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Hörmann",
 				specs = "4-horn compressed air · 420 Hz · 120 dB(A)",
 				visualType = "hormann_hls273",
-				offset = Vector3.new(28, 0, -16),
+				spotIndex = 1,
+				offset = Vector3.new(26, 0, -16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 0.35,
@@ -337,17 +510,53 @@ SirenConfig.COUNTRIES = {
 				maxPitch = 1.08,
 				soundId = "rbxassetid://9114221580",
 			},
+			{
+				modelName = "Siemens Fm Si 40 Doppeldach",
+				shortName = "Siemens Fm Si 40",
+				manufacturer = "Siemens-Schuckert",
+				specs = "Historic double-roof 9-port motor · 400 Hz",
+				visualType = "siemens_fmsi40",
+				spotIndex = 2,
+				offset = Vector3.new(-23, 0, 14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 3.8,
+				coastDownSec = 7.4,
+				pattern = "e57_wave",
+				basePitch = 0.74,
+				minPitch = 0.44,
+				maxPitch = 0.96,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Sonnenburg SES 2400 (MoWaS)",
+				shortName = "Sonnenburg SES",
+				manufacturer = "Sonnenburg",
+				specs = "16-horn MoWaS electronic array · 420 Hz Warntag",
+				visualType = "sonnenburg_ses2400",
+				spotIndex = 2,
+				offset = Vector3.new(23, 0, -14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "e57_wave",
+				basePitch = 0.90,
+				minPitch = 0.56,
+				maxPitch = 1.14,
+				soundId = "rbxassetid://9114221580",
+			},
 		},
 	},
 	FRA = {
 		id = "FRA",
 		name = "France",
 		code = "FRA",
-		sirenModel = "KM Europ 8-Port & ECN 2400",
-		zoneCenter = hexPos(150),
-		sirenOffsets = {
-			Vector3.new(-26, 0, -18),
-			Vector3.new(26, 0, 18),
+		sirenModel = "KM Europ 8 · ECN 2400 · KM S10 · Tyfon",
+		zoneCenter = polarPos(150, INNER_RADIUS),
+		spots = {
+			{ name = "Paris Basin", center = polarPos(150, INNER_RADIUS), padRadius = 54 },
+			{ name = "Rhône Valley", center = polarPos(120, OUTER_RADIUS), padRadius = 50 },
 		},
 		groundColor = Color3.fromRGB(108, 132, 98),
 		accentColor = Color3.fromRGB(56, 124, 214),
@@ -374,7 +583,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "KM Europ",
 				specs = "8-port electromechanical · 380 Hz · 1.5s wind-up",
 				visualType = "km_europ_8port",
-				offset = Vector3.new(-26, 0, -18),
+				spotIndex = 1,
+				offset = Vector3.new(-26, 0, -16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 1.5,
@@ -391,7 +601,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Hörmann",
 				specs = "SAIP 4-horn electronic mast · 380–530 Hz",
 				visualType = "hormann_ecn2400",
-				offset = Vector3.new(26, 0, 18),
+				spotIndex = 1,
+				offset = Vector3.new(26, 0, 16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 0.08,
@@ -402,17 +613,53 @@ SirenConfig.COUNTRIES = {
 				maxPitch = 1.24,
 				soundId = "rbxassetid://9114221580",
 			},
+			{
+				modelName = "KM Europ 10-Port (S10)",
+				shortName = "KM Europ S10",
+				manufacturer = "KM Europ / Motralec",
+				specs = "10-port high-output RNA stator · 435 Hz",
+				visualType = "motralec_km10",
+				spotIndex = 2,
+				offset = Vector3.new(-23, 0, -14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 2.1,
+				coastDownSec = 7.2,
+				pattern = "saip_cycles",
+				basePitch = 0.88,
+				minPitch = 0.60,
+				maxPitch = 1.16,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Kockum Sonics Tyfon (EDF Dam)",
+				shortName = "Kockum Tyfon",
+				manufacturer = "Kockum Sonics",
+				specs = "Twin compressed-air dam horn · 370/466 Hz",
+				visualType = "kockum_tyfon",
+				spotIndex = 2,
+				offset = Vector3.new(23, 0, 14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.30,
+				coastDownSec = 0.50,
+				pattern = "saip_cycles",
+				basePitch = 0.76,
+				minPitch = 0.54,
+				maxPitch = 1.02,
+				soundId = "rbxassetid://9114221580",
+			},
 		},
 	},
 	ISR = {
 		id = "ISR",
 		name = "Israel",
 		code = "ISR",
-		sirenModel = "Hörmann ECN 3000 & ATI HPSS32",
-		zoneCenter = hexPos(210),
-		sirenOffsets = {
-			Vector3.new(-26, 0, 18),
-			Vector3.new(26, 0, -18),
+		sirenModel = "ECN 3000 · ATI HPSS32 · Modulator · Haga S4A",
+		zoneCenter = polarPos(210, INNER_RADIUS),
+		spots = {
+			{ name = "Coastal Plain", center = polarPos(210, INNER_RADIUS), padRadius = 54 },
+			{ name = "Negev Outpost", center = polarPos(180, OUTER_RADIUS), padRadius = 50 },
 		},
 		groundColor = Color3.fromRGB(186, 164, 120),
 		accentColor = Color3.fromRGB(224, 52, 52),
@@ -439,7 +686,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "Hörmann",
 				specs = "Electronic 12-horn array · Azaka 400–780 Hz",
 				visualType = "hormann_ecn3000",
-				offset = Vector3.new(-26, 0, 18),
+				spotIndex = 1,
+				offset = Vector3.new(-26, 0, 16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 0.08,
@@ -456,7 +704,8 @@ SirenConfig.COUNTRIES = {
 				manufacturer = "ATI Systems",
 				specs = "4-disc omni speaker station · Red Alert warble",
 				visualType = "ati_hpss32",
-				offset = Vector3.new(26, 0, -18),
+				spotIndex = 1,
+				offset = Vector3.new(26, 0, -16),
 				rotates = false,
 				rotarySpeed = 0,
 				spinUpSec = 0.08,
@@ -467,9 +716,67 @@ SirenConfig.COUNTRIES = {
 				maxPitch = 1.48,
 				soundId = "rbxassetid://9114221580",
 			},
+			{
+				modelName = "Federal Signal Modulator 6024",
+				shortName = "FS Modulator",
+				manufacturer = "Federal Signal",
+				specs = "6-tier omnidirectional electronic stack · Azaka",
+				visualType = "fedsig_modulator",
+				spotIndex = 2,
+				offset = Vector3.new(-23, 0, 14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 0.08,
+				coastDownSec = 0.14,
+				pattern = "red_alert",
+				basePitch = 1.18,
+				minPitch = 0.80,
+				maxPitch = 1.46,
+				soundId = "rbxassetid://9114221580",
+			},
+			{
+				modelName = "Historic Haga S4A Rotor",
+				shortName = "Haga S4A",
+				manufacturer = "Elektror / Haga",
+				specs = "Classic civil-defense motor siren · 420 Hz Azaka",
+				visualType = "haga_s4a_rotor",
+				spotIndex = 2,
+				offset = Vector3.new(23, 0, -14),
+				rotates = false,
+				rotarySpeed = 0,
+				spinUpSec = 3.5,
+				coastDownSec = 7.6,
+				pattern = "red_alert",
+				basePitch = 0.96,
+				minPitch = 0.60,
+				maxPitch = 1.28,
+				soundId = "rbxassetid://9114221580",
+			},
 		},
 	},
 }
+
+function SirenConfig.getTotalSirenCount(): number
+	local total = 0
+	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local c = SirenConfig.COUNTRIES[countryId]
+		if c and c.towers then
+			total += #c.towers
+		end
+	end
+	return total
+end
+
+function SirenConfig.getTotalSpotCount(): number
+	local total = 0
+	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local c = SirenConfig.COUNTRIES[countryId]
+		if c and c.spots then
+			total += #c.spots
+		end
+	end
+	return total
+end
 
 SirenConfig.EF_TIERS = {
 	{
@@ -487,7 +794,7 @@ SirenConfig.EF_TIERS = {
 	},
 	{
 		rating = "EF2",
-		minScore = 250,
+		minScore = 300,
 		funnelRadius = 15,
 		funnelHeight = 68,
 		suctionRadius = 34,
@@ -500,7 +807,7 @@ SirenConfig.EF_TIERS = {
 	},
 	{
 		rating = "EF3",
-		minScore = 650,
+		minScore = 800,
 		funnelRadius = 20,
 		funnelHeight = 82,
 		suctionRadius = 44,
@@ -513,7 +820,7 @@ SirenConfig.EF_TIERS = {
 	},
 	{
 		rating = "EF4",
-		minScore = 1200,
+		minScore = 1500,
 		funnelRadius = 26,
 		funnelHeight = 98,
 		suctionRadius = 56,
@@ -526,7 +833,7 @@ SirenConfig.EF_TIERS = {
 	},
 	{
 		rating = "EF5",
-		minScore = 1900,
+		minScore = 2400,
 		funnelRadius = 33,
 		funnelHeight = 116,
 		suctionRadius = 72,
@@ -942,113 +1249,302 @@ local function buildStaticTerrain()
 	signLabel.Text = "GLOBAL SIREN DISPATCH\n[M] Console  |  [T] Become Tornado"
 	signLabel.Parent = plazaSign
 
-	-- Build roads and zone pads for each country
-	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
-		local country = SirenConfig.COUNTRIES[countryId]
-		local center: Vector3 = country.zoneCenter
-		local roadVec = Vector3.new(center.X, 0, center.Z)
-		local dist = roadVec.Magnitude
-		local mid = roadVec * 0.5
-		local look = CFrame.lookAt(mid + Vector3.new(0, 0.12, 0), center + Vector3.new(0, 0.12, 0))
-
+	-- Build roads, regional spur roads, and zone pads for each country's spots
+	local function buildRoadSegment(roadName: string, fromPos: Vector3, toPos: Vector3, width: number)
+		local delta = Vector3.new(toPos.X - fromPos.X, 0, toPos.Z - fromPos.Z)
+		local dist = delta.Magnitude
+		if dist < 4 then
+			return
+		end
+		local mid = Vector3.new((fromPos.X + toPos.X) * 0.5, 0.12, (fromPos.Z + toPos.Z) * 0.5)
+		local look = CFrame.lookAt(mid, Vector3.new(toPos.X, 0.12, toPos.Z))
 		createPart({
-			Name = "Road_" .. countryId,
-			Size = Vector3.new(12, 0.3, math.max(10, dist - 28)),
+			Name = roadName,
+			Size = Vector3.new(width, 0.3, math.max(8, dist - 20)),
 			CFrame = look,
 			Color = Color3.fromRGB(58, 62, 70),
 			Material = Enum.Material.Asphalt,
 			Parent = staticWorld,
 		})
+	end
 
-		-- Country zone pad
-		createPart({
-			Name = "ZonePad_" .. countryId,
-			Size = Vector3.new(0.6, 128, 128),
-			CFrame = CFrame.new(center.X, 0.05, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
-			Color = country.groundColor,
-			Material = Enum.Material.Grass,
-			Parent = staticWorld,
-		})
-
-		-- Flagpole, gold finial, and two-sided 3:2 flag cloth with SurfaceGui
-		local flagBasePos = center + Vector3.new(0, 0, -44)
-		createPart({
-			Name = "FlagPole_" .. countryId,
-			Size = Vector3.new(26, 1.2, 1.2),
-			CFrame = CFrame.new(flagBasePos.X, 13, flagBasePos.Z) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(220, 224, 230),
-			Material = Enum.Material.Metal,
-			Parent = staticWorld,
-		})
-
-		createPart({
-			Name = "FlagFinial_" .. countryId,
-			Size = Vector3.new(1.8, 1.8, 1.8),
-			Position = Vector3.new(flagBasePos.X, 26.2, flagBasePos.Z),
-			Shape = Enum.PartType.Ball,
-			Color = Color3.fromRGB(238, 198, 72),
-			Material = Enum.Material.Metal,
-			Parent = staticWorld,
-		})
-
-		local flagCloth = createPart({
-			Name = "FlagCloth_" .. countryId,
-			Size = Vector3.new(10.5, 7, 0.25),
-			Position = Vector3.new(flagBasePos.X + 5.85, 22.0, flagBasePos.Z),
-			Color = Color3.fromRGB(245, 247, 250),
-			Material = Enum.Material.Fabric,
-			Parent = staticWorld,
-		})
-
-		for _, faceDef in ipairs({
-			{ name = "FlagFaceBack", face = Enum.NormalId.Back, mirrored = false },
-			{ name = "FlagFaceFront", face = Enum.NormalId.Front, mirrored = true },
-		}) do
-			local surfaceGui = Instance.new("SurfaceGui")
-			surfaceGui.Name = faceDef.name
-			surfaceGui.Face = faceDef.face
-			surfaceGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-			surfaceGui.CanvasSize = Vector2.new(300, 200)
-			surfaceGui.LightInfluence = 0.25
-			surfaceGui.Parent = flagCloth
-
-			local flagFrame = Instance.new("Frame")
-			flagFrame.Name = "FlagRoot"
-			flagFrame.Size = UDim2.fromScale(1, 1)
-			flagFrame.BorderSizePixel = 0
-			flagFrame.Parent = surfaceGui
-			SirenConfig.populateFlagGui(countryId, flagFrame, faceDef.mirrored)
+	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local country = SirenConfig.COUNTRIES[countryId]
+		local spots = country.spots
+		if spots and spots[1] then
+			buildRoadSegment("Road_" .. countryId, Vector3.zero, spots[1].center, 12)
+			for spotIdx = 2, #spots do
+				buildRoadSegment(
+					"SpurRoad_" .. countryId .. "_" .. tostring(spotIdx),
+					spots[1].center,
+					spots[spotIdx].center,
+					9
+				)
+			end
 		end
 
-		local zoneSignPart = createPart({
-			Name = "ZoneBanner_" .. countryId,
-			Size = Vector3.new(2, 2, 2),
-			Position = Vector3.new(flagBasePos.X, 27, flagBasePos.Z),
-			Transparency = 1,
-			CanCollide = false,
-			Parent = staticWorld,
-		})
+		for spotIdx, spot in ipairs(spots) do
+			local center: Vector3 = spot.center
+			local padRadius: number = spot.padRadius or 54
+			local padDiam = padRadius * 2
 
-		local banner = Instance.new("BillboardGui")
-		banner.Name = "CountryBanner"
-		banner.Adornee = zoneSignPart
-		banner.Size = UDim2.fromOffset(220, 56)
-		banner.StudsOffset = Vector3.new(0, 2, 0)
-		banner.MaxDistance = 260
-		banner.Parent = zoneSignPart
+			-- Country spot pad
+			createPart({
+				Name = "ZonePad_" .. countryId .. "_" .. tostring(spotIdx),
+				Size = Vector3.new(0.6, padDiam, padDiam),
+				CFrame = CFrame.new(center.X, 0.05, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = country.groundColor,
+				Material = Enum.Material.Grass,
+				Parent = staticWorld,
+			})
 
-		local bannerLabel = Instance.new("TextLabel")
-		bannerLabel.Size = UDim2.fromScale(1, 1)
-		bannerLabel.BackgroundColor3 = Color3.fromRGB(20, 24, 30)
-		bannerLabel.BackgroundTransparency = 0.2
-		bannerLabel.TextColor3 = country.accentColor
-		bannerLabel.Font = Enum.Font.GothamBold
-		bannerLabel.TextScaled = true
-		bannerLabel.Text = string.upper(country.name) .. "\n" .. country.sirenModel
-		bannerLabel.Parent = banner
+			-- Flagpole, gold finial, and two-sided 3:2 flag cloth with SurfaceGui
+			local poleHeight = 26
+			local clothW = 10.5
+			local clothH = 7
+			if spotIdx > 1 then
+				poleHeight = 22
+				clothW = 9.0
+				clothH = 6.0
+			end
+			local flagBasePos = center + Vector3.new(0, 0, -(padRadius - 14))
+			createPart({
+				Name = "FlagPole_" .. countryId .. "_" .. tostring(spotIdx),
+				Size = Vector3.new(poleHeight, 1.2, 1.2),
+				CFrame = CFrame.new(flagBasePos.X, poleHeight * 0.5, flagBasePos.Z) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = Color3.fromRGB(220, 224, 230),
+				Material = Enum.Material.Metal,
+				Parent = staticWorld,
+			})
+
+			createPart({
+				Name = "FlagFinial_" .. countryId .. "_" .. tostring(spotIdx),
+				Size = Vector3.new(1.8, 1.8, 1.8),
+				Position = Vector3.new(flagBasePos.X, poleHeight + 0.2, flagBasePos.Z),
+				Shape = Enum.PartType.Ball,
+				Color = Color3.fromRGB(238, 198, 72),
+				Material = Enum.Material.Metal,
+				Parent = staticWorld,
+			})
+
+			local flagCloth = createPart({
+				Name = "FlagCloth_" .. countryId .. "_" .. tostring(spotIdx),
+				Size = Vector3.new(clothW, clothH, 0.25),
+				Position = Vector3.new(flagBasePos.X + clothW * 0.5 + 0.6, poleHeight - clothH * 0.5 - 0.5, flagBasePos.Z),
+				Color = Color3.fromRGB(245, 247, 250),
+				Material = Enum.Material.Fabric,
+				Parent = staticWorld,
+			})
+
+			for _, faceDef in ipairs({
+				{ name = "FlagFaceBack", face = Enum.NormalId.Back, mirrored = false },
+				{ name = "FlagFaceFront", face = Enum.NormalId.Front, mirrored = true },
+			}) do
+				local surfaceGui = Instance.new("SurfaceGui")
+				surfaceGui.Name = faceDef.name
+				surfaceGui.Face = faceDef.face
+				surfaceGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+				surfaceGui.CanvasSize = Vector2.new(300, 200)
+				surfaceGui.LightInfluence = 0.25
+				surfaceGui.Parent = flagCloth
+
+				local flagFrame = Instance.new("Frame")
+				flagFrame.Name = "FlagRoot"
+				flagFrame.Size = UDim2.fromScale(1, 1)
+				flagFrame.BorderSizePixel = 0
+				flagFrame.Parent = surfaceGui
+				SirenConfig.populateFlagGui(countryId, flagFrame, faceDef.mirrored)
+			end
+
+			local zoneSignPart = createPart({
+				Name = "ZoneBanner_" .. countryId .. "_" .. tostring(spotIdx),
+				Size = Vector3.new(2, 2, 2),
+				Position = Vector3.new(flagBasePos.X, poleHeight + 1, flagBasePos.Z),
+				Transparency = 1,
+				CanCollide = false,
+				Parent = staticWorld,
+			})
+
+			local banner = Instance.new("BillboardGui")
+			banner.Name = "CountryBanner"
+			banner.Adornee = zoneSignPart
+			banner.Size = UDim2.fromOffset(240, 56)
+			banner.StudsOffset = Vector3.new(0, 2, 0)
+			banner.MaxDistance = 260
+			banner.Parent = zoneSignPart
+
+			local bannerLabel = Instance.new("TextLabel")
+			bannerLabel.Size = UDim2.fromScale(1, 1)
+			bannerLabel.BackgroundColor3 = Color3.fromRGB(20, 24, 30)
+			bannerLabel.BackgroundTransparency = 0.2
+			bannerLabel.TextColor3 = country.accentColor
+			bannerLabel.Font = Enum.Font.GothamBold
+			bannerLabel.TextScaled = true
+			bannerLabel.Text = string.upper(country.name) .. " · " .. string.upper(spot.name)
+			bannerLabel.Parent = banner
+		end
 	end
+end
+
+local function addCylAlongDir(
+	name: string,
+	startPos: Vector3,
+	dirUnit: Vector3,
+	length: number,
+	diam: number,
+	color: Color3,
+	material: Enum.Material,
+	parentFolder: Instance
+)
+	local d = dirUnit.Unit
+	local midPos = startPos + d * (length * 0.5)
+	local cf: CFrame
+	if math.abs(d.Y) > 0.95 then
+		cf = CFrame.new(midPos) * CFrame.Angles(0, 0, math.rad(90))
+	else
+		cf = CFrame.lookAt(midPos, midPos + d) * CFrame.Angles(0, math.rad(90), 0)
+	end
+	createPart({
+		Name = name,
+		Size = Vector3.new(length, diam, diam),
+		CFrame = cf,
+		Shape = Enum.PartType.Cylinder,
+		Color = color,
+		Material = material,
+		Parent = parentFolder,
+	})
+end
+
+local function addFlaredHorn(
+	parentFolder: Instance,
+	baseName: string,
+	startPos: Vector3,
+	dirUnit: Vector3,
+	length: number,
+	mouthDiam: number,
+	bodyColor: Color3,
+	rimColor: Color3,
+	addPlug: boolean
+)
+	local d = dirUnit.Unit
+	local l1 = length * 0.36
+	local l2 = length * 0.34
+	local l3 = length * 0.30
+	addCylAlongDir(baseName .. "_Throat", startPos, d, l1, mouthDiam * 0.34, rimColor, Enum.Material.Metal, parentFolder)
+	addCylAlongDir(baseName .. "_Mid", startPos + d * l1, d, l2, mouthDiam * 0.66, bodyColor, Enum.Material.SmoothPlastic, parentFolder)
+	addCylAlongDir(baseName .. "_Bell", startPos + d * (l1 + l2), d, l3, mouthDiam, bodyColor, Enum.Material.SmoothPlastic, parentFolder)
+	addCylAlongDir(baseName .. "_Rim", startPos + d * (length - 0.12), d, 0.22, mouthDiam * 1.07, rimColor, Enum.Material.Metal, parentFolder)
+	addCylAlongDir(
+		baseName .. "_MouthDark",
+		startPos + d * (length - 0.08),
+		d,
+		0.16,
+		mouthDiam * 0.84,
+		Color3.fromRGB(16, 20, 26),
+		Enum.Material.SmoothPlastic,
+		parentFolder
+	)
+	if addPlug then
+		createPart({
+			Name = baseName .. "_PhasePlug",
+			Size = Vector3.new(mouthDiam * 0.32, mouthDiam * 0.32, mouthDiam * 0.32),
+			Position = startPos + d * (length - mouthDiam * 0.10),
+			Shape = Enum.PartType.Ball,
+			Color = rimColor,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	end
+end
+
+local function addRectHorn(
+	parentFolder: Instance,
+	baseName: string,
+	centerPos: Vector3,
+	dirUnit: Vector3,
+	length: number,
+	mouthW: number,
+	mouthH: number,
+	bodyColor: Color3,
+	rimColor: Color3
+)
+	local d = dirUnit.Unit
+	local mid1 = centerPos + d * (length * 0.25)
+	local mid2 = centerPos + d * (length * 0.72)
+	local cf1 = CFrame.lookAt(mid1, mid1 + d)
+	local cf2 = CFrame.lookAt(mid2, mid2 + d)
+	local cfMouth = CFrame.lookAt(centerPos + d * length, centerPos + d * (length + 1))
+	createPart({
+		Name = baseName .. "_Throat",
+		Size = Vector3.new(mouthW * 0.56, mouthH * 0.58, length * 0.52),
+		CFrame = cf1,
+		Color = bodyColor,
+		Material = Enum.Material.Metal,
+		Parent = parentFolder,
+	})
+	createPart({
+		Name = baseName .. "_Flare",
+		Size = Vector3.new(mouthW, mouthH, length * 0.52),
+		CFrame = cf2,
+		Color = bodyColor,
+		Material = Enum.Material.SmoothPlastic,
+		Parent = parentFolder,
+	})
+	createPart({
+		Name = baseName .. "_Rim",
+		Size = Vector3.new(mouthW + 0.25, mouthH + 0.25, 0.25),
+		CFrame = cfMouth,
+		Color = rimColor,
+		Material = Enum.Material.Metal,
+		Parent = parentFolder,
+	})
+	createPart({
+		Name = baseName .. "_DarkGrille",
+		Size = Vector3.new(mouthW * 0.84, mouthH * 0.82, 0.22),
+		CFrame = CFrame.lookAt(centerPos + d * (length + 0.04), centerPos + d * (length + 1)),
+		Color = Color3.fromRGB(16, 20, 26),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = parentFolder,
+	})
+end
+
+local function addConicalSkirt(
+	parentFolder: Instance,
+	baseName: string,
+	baseCenter: Vector3,
+	height: number,
+	botDiam: number,
+	topDiam: number,
+	bodyColor: Color3,
+	rimColor: Color3
+)
+	local steps = 3
+	local stepH = height / steps
+	for s = 1, steps do
+		local t = (s - 1) / (steps - 1)
+		local diam = botDiam + (topDiam - botDiam) * t
+		local y = baseCenter.Y + (s - 0.5) * stepH
+		createPart({
+			Name = baseName .. "_Tier" .. tostring(s),
+			Size = Vector3.new(stepH + 0.08, diam, diam),
+			CFrame = CFrame.new(baseCenter.X, y, baseCenter.Z) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = if s == steps then rimColor else bodyColor,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	end
+	createPart({
+		Name = baseName .. "_Rim",
+		Size = Vector3.new(0.22, botDiam + 0.35, botDiam + 0.35),
+		CFrame = CFrame.new(baseCenter.X, baseCenter.Y + 0.1, baseCenter.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Shape = Enum.PartType.Cylinder,
+		Color = rimColor,
+		Material = Enum.Material.Metal,
+		Parent = parentFolder,
+	})
 end
 
 local function buildSirenHeadGeometry(
@@ -1058,8 +1554,23 @@ local function buildSirenHeadGeometry(
 	parentFolder: Folder,
 	accentColor: Color3
 )
+	local fwd = Vector3.new(0, 0, -1)
+	local back = Vector3.new(0, 0, 1)
+	local darkCol = Color3.fromRGB(22, 26, 34)
+	local steelCol = Color3.fromRGB(98, 106, 118)
+	local silverCol = Color3.fromRGB(196, 204, 214)
+
 	if visualType == "thunderbolt_1000t" then
-		-- Yellow Federal Signal Thunderbolt 1000T directional blower & flared horn
+		-- Yellow Federal Signal Thunderbolt 1000T turntable + chopper box + flared rectangular horn + splitter vane
+		createPart({
+			Name = "HeadTurntable",
+			Size = Vector3.new(0.9, 3.6, 3.6),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = steelCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
 		createPart({
 			Name = "HeadChopperBox",
 			Size = Vector3.new(3.6, 2.8, 3.6),
@@ -1068,71 +1579,157 @@ local function buildSirenHeadGeometry(
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		addCylAlongDir("ThunderboltIntake", pivotPos + Vector3.new(0, 0, 1.5), back, 1.4, 2.5, darkCol, Enum.Material.Metal, parentFolder)
+		addRectHorn(parentFolder, "ThunderboltHorn", pivotPos + Vector3.new(0, 0.2, -1.6), fwd, 5.2, 4.0, 3.5, Color3.fromRGB(234, 184, 34), Color3.fromRGB(190, 148, 22))
 		createPart({
-			Name = "HeadHorn",
-			Size = Vector3.new(2.8, 2.6, 5.4),
-			Position = pivotPos + Vector3.new(0, 0.2, -3.5),
+			Name = "ThunderboltSplitterVane",
+			Size = Vector3.new(0.28, 2.8, 1.2),
+			Position = pivotPos + Vector3.new(0, 0.2, -6.5),
 			Color = Color3.fromRGB(234, 184, 34),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		createPart({
-			Name = "HornMouth",
-			Size = Vector3.new(3.8, 3.4, 1.0),
-			Position = pivotPos + Vector3.new(0, 0.2, -6.0),
-			Color = Color3.fromRGB(36, 38, 44),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
 	elseif visualType == "fedsig_2001_130" then
-		-- Federal Signal 2001-130 rotator gearbox + white fiberglass projector cone
+		-- Federal Signal 2001-130 rotator gearbox + brushed stator drum + rear screen + curved white projector cone
 		createPart({
 			Name = "RotatorBox",
 			Size = Vector3.new(2.8, 2.4, 2.8),
 			Position = pivotPos - Vector3.new(0, 1.4, 0),
-			Color = Color3.fromRGB(92, 98, 108),
+			Color = Color3.fromRGB(82, 88, 98),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		addCylAlongDir("RotorDrum", pivotPos + Vector3.new(0, 0.5, 1.4), fwd, 3.2, 3.4, Color3.fromRGB(210, 216, 224), Enum.Material.Metal, parentFolder)
+		addCylAlongDir("IntakeScreen", pivotPos + Vector3.new(0, 0.5, 1.4), back, 0.7, 2.7, darkCol, Enum.Material.Metal, parentFolder)
+		addFlaredHorn(parentFolder, "ProjectorCone", pivotPos + Vector3.new(0, 0.5, -1.5), fwd, 5.2, 4.4, Color3.fromRGB(246, 248, 250), Color3.fromRGB(184, 192, 202), true)
+	elseif visualType == "eows_612" then
+		-- Federal Signal EOWS*612 (SiraTone): Dynapac rotator drum + tall dark-gray box + 6 vertically stacked DR-42 circular horns
 		createPart({
-			Name = "RotorDrum",
-			Size = Vector3.new(3.2, 3.2, 3.2),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.6, 0)),
+			Name = "SiraToneRotatorDrum",
+			Size = Vector3.new(1.6, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(224, 228, 234),
+			Color = Color3.fromRGB(66, 74, 86),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "ProjectorCone",
-			Size = Vector3.new(4.2, 4.0, 5.0),
-			Position = pivotPos + Vector3.new(0, 0.6, -3.6),
-			Color = Color3.fromRGB(246, 248, 250),
+			Name = "SiraToneCabinet",
+			Size = Vector3.new(3.6, 7.6, 3.0),
+			Position = pivotPos + Vector3.new(0, 2.6, 0.5),
+			Color = Color3.fromRGB(92, 100, 112),
 			Material = Enum.Material.SmoothPlastic,
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "ConeMouth",
-			Size = Vector3.new(4.4, 4.2, 0.6),
-			Position = pivotPos + Vector3.new(0, 0.6, -6.0),
-			Color = Color3.fromRGB(36, 40, 46),
+			Name = "SiraToneRoofCap",
+			Size = Vector3.new(4.0, 0.5, 3.4),
+			Position = pivotPos + Vector3.new(0, 6.5, 0.5),
+			Color = Color3.fromRGB(134, 142, 154),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for hIdx = 1, 6 do
+			local hy = -0.35 + (hIdx - 1) * 1.18
+			addFlaredHorn(
+				parentFolder,
+				"EOWSHorn_" .. tostring(hIdx),
+				pivotPos + Vector3.new(0, hy, -0.9),
+				fwd,
+				2.3,
+				1.38,
+				Color3.fromRGB(224, 228, 234),
+				steelCol,
+				true
+			)
+		end
+	elseif visualType == "aca_p50" then
+		-- ACA Penetrator-50 (P-50): Heavy chain rotator + 8/12-port stator + colossal fiberglass mega-horn + conical rear motor cover
+		createPart({
+			Name = "P50RotatorGearbox",
+			Size = Vector3.new(1.8, 4.6, 4.6),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(62, 68, 78),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addCylAlongDir("P50ChopperStator", pivotPos + Vector3.new(0, 0.5, 1.4), fwd, 3.2, 4.2, Color3.fromRGB(72, 80, 92), Enum.Material.Metal, parentFolder)
+		addFlaredHorn(
+			parentFolder,
+			"P50MegaHorn",
+			pivotPos + Vector3.new(0, 0.5, -1.6),
+			fwd,
+			6.6,
+			5.8,
+			Color3.fromRGB(218, 224, 232),
+			Color3.fromRGB(142, 150, 162),
+			true
+		)
+		-- Iconic rear conical fiberglass 50 HP Doerr Electric motor shroud (tapers toward +Z rear)
+		addCylAlongDir("P50MotorCone1", pivotPos + Vector3.new(0, 0.5, 1.2), back, 1.6, 4.0, Color3.fromRGB(98, 106, 118), Enum.Material.Metal, parentFolder)
+		addCylAlongDir("P50MotorCone2", pivotPos + Vector3.new(0, 0.5, 2.7), back, 1.5, 2.8, Color3.fromRGB(116, 124, 136), Enum.Material.Metal, parentFolder)
+		addCylAlongDir("P50MotorIntake", pivotPos + Vector3.new(0, 0.5, 4.1), back, 0.7, 1.6, darkCol, Enum.Material.Metal, parentFolder)
+	elseif visualType == "hor_siro_drone" then
+		-- H.O.R. Siro-Drone: 3-leg cast pedestal + finned dark-green motor barrel + slotted rotor + twin conical louver hoods + 4 tie-rods + intake dome
+		for l = 1, 3 do
+			local ang = math.rad((l - 1) * 120)
+			createPart({
+				Name = "SiroLeg_" .. tostring(l),
+				Size = Vector3.new(0.45, 1.8, 0.45),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 1.2, -1.1, math.sin(ang) * 1.2),
+				Color = steelCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		createPart({
+			Name = "SiroMotorBarrel",
+			Size = Vector3.new(2.6, 2.6, 2.6),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(48, 88, 60),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "SiroRotorPorts",
+			Size = Vector3.new(1.5, 3.0, 3.0),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addConicalSkirt(parentFolder, "SiroLowerLouver", pivotPos + Vector3.new(0, 0.9, 0), 1.3, 6.2, 3.2, Color3.fromRGB(64, 112, 78), Color3.fromRGB(48, 86, 58))
+		addConicalSkirt(parentFolder, "SiroUpperLouver", pivotPos + Vector3.new(0, 2.2, 0), 1.4, 5.8, 2.8, Color3.fromRGB(78, 128, 92), Color3.fromRGB(48, 86, 58))
+		for r = 1, 4 do
+			local ang = math.rad((r - 1) * 90 + 45)
+			createPart({
+				Name = "SiroTieRod_" .. tostring(r),
+				Size = Vector3.new(0.24, 2.6, 0.24),
+				Position = pivotPos + Vector3.new(math.cos(ang) * 2.1, 2.1, math.sin(ang) * 2.1),
+				Color = silverCol,
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		createPart({
+			Name = "SiroIntakeCap",
+			Size = Vector3.new(2.2, 1.4, 2.2),
+			Position = pivotPos + Vector3.new(0, 3.9, 0),
+			Shape = Enum.PartType.Ball,
+			Color = steelCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 	elseif visualType == "carter_4hp" then
-		-- Carter Brothers 4HP Double-Ended twin WWII shrouded rotors
-		createPart({
-			Name = "CarterMotorBarrel",
-			Size = Vector3.new(2.4, 2.6, 2.4),
-			Position = pivotPos,
-			Color = Color3.fromRGB(48, 54, 58),
-			Material = Enum.Material.Metal,
-			Parent = parentFolder,
-		})
+		-- Carter Brothers 4HP Double-Ended twin WWII shrouded rotors + intake cones + rain shield
+		addCylAlongDir("CarterMotorBarrel", pivotPos - Vector3.new(1.4, 0, 0), Vector3.xAxis, 2.8, 2.5, Color3.fromRGB(48, 54, 58), Enum.Material.Metal, parentFolder)
 		createPart({
 			Name = "CarterRotorLeft",
-			Size = Vector3.new(2.4, 3.4, 3.4),
-			CFrame = CFrame.new(pivotPos + Vector3.new(-2.4, 0.2, 0)),
+			Size = Vector3.new(2.4, 3.5, 3.5),
+			CFrame = CFrame.new(pivotPos + Vector3.new(-2.5, 0.2, 0)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(46, 84, 54),
 			Material = Enum.Material.Metal,
@@ -1140,42 +1737,46 @@ local function buildSirenHeadGeometry(
 		})
 		createPart({
 			Name = "CarterRotorRight",
-			Size = Vector3.new(2.4, 3.4, 3.4),
-			CFrame = CFrame.new(pivotPos + Vector3.new(2.4, 0.2, 0)),
+			Size = Vector3.new(2.4, 3.5, 3.5),
+			CFrame = CFrame.new(pivotPos + Vector3.new(2.5, 0.2, 0)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(46, 84, 54),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		addFlaredHorn(parentFolder, "CarterHornLeft", pivotPos + Vector3.new(-3.2, 0.2, 0), Vector3.new(-1, 0, 0), 1.8, 2.6, Color3.fromRGB(38, 70, 44), steelCol, false)
+		addFlaredHorn(parentFolder, "CarterHornRight", pivotPos + Vector3.new(3.2, 0.2, 0), Vector3.new(1, 0, 0), 1.8, 2.6, Color3.fromRGB(38, 70, 44), steelCol, false)
 		createPart({
 			Name = "CarterRainHood",
-			Size = Vector3.new(7.4, 0.6, 3.8),
-			Position = pivotPos + Vector3.new(0, 2.1, 0),
+			Size = Vector3.new(8.0, 0.65, 4.0),
+			Position = pivotPos + Vector3.new(0, 2.2, 0),
 			Color = Color3.fromRGB(38, 70, 44),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 	elseif visualType == "gents_tritone" then
-		-- Gents of Leicester vertical slotted cast-iron 10/12/15-port bell housing
+		-- Gents of Leicester vertical slotted cast-iron 10/12/15-port bell housing + tiered conical weather cowl
 		createPart({
 			Name = "GentsStator",
-			Size = Vector3.new(3.4, 4.2, 3.4),
-			Position = pivotPos,
+			Size = Vector3.new(3.4, 3.5, 3.5),
+			CFrame = CFrame.new(pivotPos) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(46, 86, 54),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "GentsDome",
-			Size = Vector3.new(2.0, 5.2, 5.2),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Name = "GentsPortsBand",
+			Size = Vector3.new(1.1, 3.7, 3.7),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(56, 102, 66),
+			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		addConicalSkirt(parentFolder, "GentsHood", pivotPos + Vector3.new(0, 1.5, 0), 1.7, 5.8, 2.4, Color3.fromRGB(56, 102, 66), Color3.fromRGB(38, 70, 44))
 	elseif visualType == "toa_tc651m" then
-		-- TOA TC-651M 4x weatherproof reflex horn cluster + solar panel + Yagi antenna
+		-- TOA TC-651M 4x flared reflex horns + solar panel frame + Yagi antenna elements
 		createPart({
 			Name = "HeadHub",
 			Size = Vector3.new(2.2, 3.2, 2.2),
@@ -1184,21 +1785,13 @@ local function buildSirenHeadGeometry(
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		local hornOffsets = {
-			{ Vector3.new(0, 0.4, -2.3), Vector3.new(1.9, 1.9, 3.0) },
-			{ Vector3.new(0, 0.4, 2.3), Vector3.new(1.9, 1.9, 3.0) },
-			{ Vector3.new(-2.3, 0.4, 0), Vector3.new(3.0, 1.9, 1.9) },
-			{ Vector3.new(2.3, 0.4, 0), Vector3.new(3.0, 1.9, 1.9) },
-		}
-		for i, info in ipairs(hornOffsets) do
-			createPart({
-				Name = "TOAHorn_" .. tostring(i),
-				Size = info[2],
-				Position = pivotPos + info[1],
-				Color = Color3.fromRGB(242, 244, 248),
-				Material = Enum.Material.Metal,
-				Parent = parentFolder,
-			})
+		for i, dir in ipairs({
+			Vector3.new(0, 0, -1),
+			Vector3.new(0, 0, 1),
+			Vector3.new(-1, 0, 0),
+			Vector3.new(1, 0, 0),
+		}) do
+			addFlaredHorn(parentFolder, "TOAHorn_" .. tostring(i), pivotPos + dir * 1.1 + Vector3.new(0, 0.4, 0), dir, 2.7, 1.9, Color3.fromRGB(242, 244, 248), silverCol, true)
 		end
 		createPart({
 			Name = "SolarPanel",
@@ -1209,83 +1802,80 @@ local function buildSirenHeadGeometry(
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "YagiAntenna",
+			Name = "YagiMast",
 			Size = Vector3.new(0.25, 3.2, 0.25),
 			Position = pivotPos + Vector3.new(0, 4.4, 0),
 			Color = Color3.fromRGB(190, 198, 208),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		createPart({
+			Name = "YagiCrossBeam",
+			Size = Vector3.new(2.8, 0.22, 0.22),
+			Position = pivotPos + Vector3.new(0, 5.2, 0),
+			Color = Color3.fromRGB(210, 218, 228),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
 	elseif visualType == "toa_line_array" then
-		-- TOA Vertical Horn Array tsunami stacked speaker column
+		-- TOA Vertical Horn Array tsunami stacked speaker column with flared waveguide horns
 		createPart({
 			Name = "LineArraySpine",
-			Size = Vector3.new(2.2, 7.2, 2.2),
+			Size = Vector3.new(2.0, 7.2, 2.0),
 			Position = pivotPos + Vector3.new(0, 0.8, 0),
-			Color = Color3.fromRGB(228, 232, 238),
+			Color = Color3.fromRGB(218, 224, 232),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for modIdx = 1, 4 do
-			createPart({
-				Name = "ArrayHorn_" .. tostring(modIdx),
-				Size = Vector3.new(3.8, 1.1, 3.2),
-				Position = pivotPos + Vector3.new(0, -1.8 + (modIdx - 1) * 1.5, -0.4),
-				Color = Color3.fromRGB(240, 244, 248),
-				Material = Enum.Material.Metal,
-				Parent = parentFolder,
-			})
+			local hy = -1.8 + (modIdx - 1) * 1.5
+			addRectHorn(parentFolder, "ArrayHorn_" .. tostring(modIdx), pivotPos + Vector3.new(0, hy, -0.7), fwd, 2.2, 3.8, 1.1, Color3.fromRGB(240, 244, 248), steelCol)
 		end
 	elseif visualType == "elektror_e57" then
-		-- Elektror / Hörmann E57 9-port stator + wide conical mushroom Schutzdach
+		-- Elektror / Hörmann E57 9-port dark stator + wide conical Schutzdach + 3 struts
 		createPart({
 			Name = "E57Stator",
-			Size = Vector3.new(2.8, 2.2, 2.8),
-			Position = pivotPos - Vector3.new(0, 0.6, 0),
-			Color = Color3.fromRGB(108, 114, 124),
+			Size = Vector3.new(2.2, 3.0, 3.0),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(92, 98, 108),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "E57MushroomCap",
-			Size = Vector3.new(1.5, 7.6, 7.6),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Name = "E57PortRing",
+			Size = Vector3.new(0.85, 3.2, 3.2),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(152, 158, 168),
+			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		addConicalSkirt(parentFolder, "E57Schutzdach", pivotPos + Vector3.new(0, 0.5, 0), 1.9, 7.8, 2.2, Color3.fromRGB(156, 164, 174), steelCol)
 	elseif visualType == "hormann_hls273" then
-		-- Hörmann HLS 273 4 square radial fiberglass compressed-air horns
+		-- Hörmann HLS 273 manifold + 4 radial flared square compressed-air horns with dark mouths
 		createPart({
 			Name = "HLSHead",
-			Size = Vector3.new(2.6, 2.6, 2.6),
+			Size = Vector3.new(2.8, 2.8, 2.8),
 			Position = pivotPos,
-			Color = Color3.fromRGB(102, 108, 118),
+			Shape = Enum.PartType.Ball,
+			Color = Color3.fromRGB(88, 94, 104),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
-		local radial = {
-			{ Vector3.new(0, 0.2, -2.5), Vector3.new(2.2, 2.2, 3.2) },
-			{ Vector3.new(0, 0.2, 2.5), Vector3.new(2.2, 2.2, 3.2) },
-			{ Vector3.new(-2.5, 0.2, 0), Vector3.new(3.2, 2.2, 2.2) },
-			{ Vector3.new(2.5, 0.2, 0), Vector3.new(3.2, 2.2, 2.2) },
-		}
-		for i, info in ipairs(radial) do
-			createPart({
-				Name = "HLSHorn_" .. tostring(i),
-				Size = info[2],
-				Position = pivotPos + info[1],
-				Color = Color3.fromRGB(206, 212, 220),
-				Material = Enum.Material.SmoothPlastic,
-				Parent = parentFolder,
-			})
+		for i, dir in ipairs({
+			Vector3.new(0, 0, -1),
+			Vector3.new(0, 0, 1),
+			Vector3.new(-1, 0, 0),
+			Vector3.new(1, 0, 0),
+		}) do
+			addRectHorn(parentFolder, "HLSHorn_" .. tostring(i), pivotPos + dir * 1.2 + Vector3.new(0, 0.2, 0), dir, 2.8, 2.3, 2.3, Color3.fromRGB(206, 212, 220), steelCol)
 		end
 	elseif visualType == "km_europ_8port" then
-		-- KM Europ 8-Port French RNA electromechanical cylindrical stator + hood
+		-- KM Europ 8-Port cylindrical stator + acoustic diffuser discs + conical hood
 		createPart({
 			Name = "KMEuropDrum",
-			Size = Vector3.new(3.4, 3.6, 3.6),
+			Size = Vector3.new(3.2, 3.6, 3.6),
 			CFrame = CFrame.new(pivotPos) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
 			Color = Color3.fromRGB(84, 92, 104),
@@ -1293,76 +1883,369 @@ local function buildSirenHeadGeometry(
 			Parent = parentFolder,
 		})
 		createPart({
-			Name = "KMRainCap",
-			Size = Vector3.new(1.2, 5.4, 5.4),
-			CFrame = CFrame.new(pivotPos + Vector3.new(0, 2.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Name = "KM8PortBand",
+			Size = Vector3.new(1.0, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos) * CFrame.Angles(0, 0, math.rad(90)),
 			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(132, 140, 152),
+			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
+		addConicalSkirt(parentFolder, "KMRainCap", pivotPos + Vector3.new(0, 1.5, 0), 1.6, 5.8, 2.0, Color3.fromRGB(142, 150, 162), steelCol)
 	elseif visualType == "hormann_ecn2400" then
 		-- Hörmann ECN 2400 SAIP 4-tier rectangular electronic horn mast
 		createPart({
 			Name = "ECN2400Column",
-			Size = Vector3.new(2.2, 5.6, 2.2),
+			Size = Vector3.new(2.0, 5.6, 2.0),
 			Position = pivotPos + Vector3.new(0, 0.4, 0),
 			Color = Color3.fromRGB(48, 84, 146),
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for tier = 1, 4 do
-			createPart({
-				Name = "ECN2400Horn_" .. tostring(tier),
-				Size = Vector3.new(5.2, 0.9, 2.8),
-				Position = pivotPos + Vector3.new(0, -1.6 + (tier - 1) * 1.35, 0),
-				Color = Color3.fromRGB(82, 128, 194),
-				Material = Enum.Material.Metal,
-				Parent = parentFolder,
-			})
+			local hy = -1.6 + (tier - 1) * 1.35
+			addRectHorn(parentFolder, "ECN2400HornL_" .. tostring(tier), pivotPos + Vector3.new(0.8, hy, 0), Vector3.new(1, 0, 0), 2.2, 2.6, 0.9, Color3.fromRGB(82, 128, 194), Color3.fromRGB(48, 84, 146))
+			addRectHorn(parentFolder, "ECN2400HornR_" .. tostring(tier), pivotPos + Vector3.new(-0.8, hy, 0), Vector3.new(-1, 0, 0), 2.2, 2.6, 0.9, Color3.fromRGB(82, 128, 194), Color3.fromRGB(48, 84, 146))
 		end
 	elseif visualType == "hormann_ecn3000" then
 		-- Hörmann ECN 3000 Pikud HaOref multi-tier rectangular horn array
 		createPart({
 			Name = "ECN3000Spine",
-			Size = Vector3.new(2.2, 6.2, 2.2),
+			Size = Vector3.new(2.0, 6.2, 2.0),
 			Position = pivotPos + Vector3.new(0, 0.5, 0),
-			Color = Color3.fromRGB(218, 222, 228),
+			Color = silverCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for tier = 1, 3 do
+			local hy = -1.3 + (tier - 1) * 1.75
+			addRectHorn(parentFolder, "ECN3000HornL_" .. tostring(tier), pivotPos + Vector3.new(0.8, hy, 0), Vector3.new(1, 0, 0), 2.4, 3.0, 1.2, Color3.fromRGB(236, 238, 242), steelCol)
+			addRectHorn(parentFolder, "ECN3000HornR_" .. tostring(tier), pivotPos + Vector3.new(-0.8, hy, 0), Vector3.new(-1, 0, 0), 2.4, 3.0, 1.2, Color3.fromRGB(236, 238, 242), steelCol)
+		end
+	elseif visualType == "chrysler_air_raid" then
+		-- Chrysler Air Raid Siren (V8) turntable + crimson V8 cowling + radiator grille + dual chrome stacks + 6 fanned megaphones
+		createPart({
+			Name = "ChryslerTurntable",
+			Size = Vector3.new(1.4, 4.8, 4.8),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(64, 70, 82),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ChryslerV8Cab",
+			Size = Vector3.new(4.4, 3.2, 5.2),
+			Position = pivotPos + Vector3.new(0, 0.4, 0),
+			Color = Color3.fromRGB(196, 36, 36),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "ChryslerRadiatorGrille",
+			Size = Vector3.new(3.2, 2.2, 0.4),
+			Position = pivotPos + Vector3.new(0, 0.4, 2.6),
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for sSide = -1, 1, 2 do
 			createPart({
-				Name = "ECN3000Tier_" .. tostring(tier),
-				Size = Vector3.new(5.6, 1.2, 3.2),
-				Position = pivotPos + Vector3.new(0, -1.3 + (tier - 1) * 1.75, 0),
-				Color = Color3.fromRGB(236, 238, 242),
+				Name = "ChryslerExhaust_" .. tostring(sSide),
+				Size = Vector3.new(2.8, 0.65, 0.65),
+				CFrame = CFrame.new(pivotPos + Vector3.new(sSide * 1.4, 2.6, 1.5)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = Color3.fromRGB(218, 224, 232),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		for hIdx = -1, 1 do
+			local dir = Vector3.new(hIdx * 0.28, 0.08, -1).Unit
+			local hornColor = if hIdx == 0 then Color3.fromRGB(238, 186, 48) else Color3.fromRGB(212, 52, 46)
+			addFlaredHorn(parentFolder, "ChryslerHorn_" .. tostring(hIdx + 2), pivotPos + Vector3.new(hIdx * 1.3, 0.7, -2.2), dir, 4.4, 2.1, hornColor, silverCol, false)
+		end
+	elseif visualType == "whelen_wps2908" then
+		-- Whelen WPS-2908 8 stacked circular omni speaker cells + dark acoustic gaps + 4 tie-rods
+		createPart({
+			Name = "WhelenCore",
+			Size = Vector3.new(8.2, 2.2, 2.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for disc = 1, 8 do
+			local col = if disc % 2 == 0 then Color3.fromRGB(238, 242, 248) else Color3.fromRGB(205, 212, 222)
+			createPart({
+				Name = "WhelenCell_" .. tostring(disc),
+				Size = Vector3.new(0.68, 4.6, 4.6),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, -2.2 + (disc - 1) * 0.95, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = col,
 				Material = Enum.Material.SmoothPlastic,
 				Parent = parentFolder,
 			})
 		end
-	else
+		addConicalSkirt(parentFolder, "WhelenCap", pivotPos + Vector3.new(0, 4.8, 0), 1.1, 4.8, 2.2, silverCol, steelCol)
+	elseif visualType == "secomak_cs8" then
+		-- Secomak CS8 slate-gray rotor + dark 8-port ring + conical weather cowl
+		createPart({
+			Name = "SecomakStator",
+			Size = Vector3.new(2.4, 3.6, 3.6),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(64, 74, 88),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "SecomakPorts",
+			Size = Vector3.new(0.9, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addConicalSkirt(parentFolder, "SecomakCowl", pivotPos + Vector3.new(0, 1.0, 0), 1.8, 6.4, 2.0, Color3.fromRGB(98, 114, 132), steelCol)
+	elseif visualType == "klaxon_gp12" then
+		-- Klaxon GP12 crimson motor barrel + twin opposed flared trumpets with dark mouths
+		createPart({
+			Name = "KlaxonMotor",
+			Size = Vector3.new(3.4, 2.6, 2.6),
+			CFrame = CFrame.new(pivotPos),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(196, 38, 44),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addFlaredHorn(parentFolder, "KlaxonHornL", pivotPos + Vector3.new(-1.5, 0, 0), Vector3.new(-1, 0, 0), 3.4, 3.2, Color3.fromRGB(218, 48, 52), steelCol, true)
+		addFlaredHorn(parentFolder, "KlaxonHornR", pivotPos + Vector3.new(1.5, 0, 0), Vector3.new(1, 0, 0), 3.4, 3.2, Color3.fromRGB(218, 48, 52), steelCol, true)
+	elseif visualType == "yamaha_ms10" then
+		-- Yamaha MS-10 fire-watchtower twin-intake flared horns + pagoda roof
+		createPart({
+			Name = "YamahaCollar",
+			Size = Vector3.new(2.2, 2.8, 2.8),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 1.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(204, 38, 46),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "YamahaMotor",
+			Size = Vector3.new(3.2, 2.4, 2.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.4, 0)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(88, 96, 108),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addFlaredHorn(parentFolder, "YamahaHornL", pivotPos + Vector3.new(-1.4, 0.4, 0), Vector3.new(-1, 0, 0), 2.4, 2.8, steelCol, darkCol, false)
+		addFlaredHorn(parentFolder, "YamahaHornR", pivotPos + Vector3.new(1.4, 0.4, 0), Vector3.new(1, 0, 0), 2.4, 2.8, steelCol, darkCol, false)
+		createPart({
+			Name = "YamahaPagodaRoof",
+			Size = Vector3.new(6.8, 1.0, 6.8),
+			Position = pivotPos + Vector3.new(0, 2.5, 0),
+			Color = Color3.fromRGB(46, 54, 68),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+	elseif visualType == "unipex_coastal" then
+		-- UNI-PEX H-542 8-horn dual-tier coastal tsunami mast with orange trim band
+		createPart({
+			Name = "UnipexSpine",
+			Size = Vector3.new(2.2, 7.6, 2.2),
+			Position = pivotPos + Vector3.new(0, 1.0, 0),
+			Color = Color3.fromRGB(240, 242, 246),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "UnipexStripe",
+			Size = Vector3.new(2.6, 1.1, 2.6),
+			Position = pivotPos - Vector3.new(0, 1.6, 0),
+			Color = Color3.fromRGB(235, 96, 32),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for tierIdx = 1, 2 do
+			local tierY = -0.6 + (tierIdx - 1) * 3.0
+			for hDirIdx, dir in ipairs({
+				Vector3.new(0, 0, -1),
+				Vector3.new(0, 0, 1),
+				Vector3.new(-1, 0, 0),
+				Vector3.new(1, 0, 0),
+			}) do
+				addFlaredHorn(
+					parentFolder,
+					"UnipexHorn_" .. tostring(tierIdx) .. "_" .. tostring(hDirIdx),
+					pivotPos + dir * 1.1 + Vector3.new(0, tierY, 0),
+					dir,
+					2.5,
+					1.75,
+					Color3.fromRGB(244, 246, 250),
+					silverCol,
+					true
+				)
+			end
+		end
+	elseif visualType == "siemens_fmsi40" then
+		-- Siemens Fm Si 40 double-skirt Doppeldach motor siren
+		createPart({
+			Name = "SiemensStator",
+			Size = Vector3.new(2.8, 3.2, 3.2),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(68, 74, 84),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "SiemensPorts",
+			Size = Vector3.new(0.8, 3.4, 3.4),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addConicalSkirt(parentFolder, "SiemensLowerRoof", pivotPos + Vector3.new(0, 0.4, 0), 1.4, 7.6, 3.2, Color3.fromRGB(92, 98, 108), steelCol)
+		addConicalSkirt(parentFolder, "SiemensUpperRoof", pivotPos + Vector3.new(0, 1.9, 0), 1.4, 5.6, 2.0, Color3.fromRGB(132, 138, 148), steelCol)
+	elseif visualType == "sonnenburg_ses2400" then
+		-- Sonnenburg SES 2400 4-tier 16-horn MoWaS cross array
+		createPart({
+			Name = "SESColumn",
+			Size = Vector3.new(2.2, 7.6, 2.2),
+			Position = pivotPos + Vector3.new(0, 1.0, 0),
+			Color = Color3.fromRGB(52, 70, 96),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for tier = 1, 4 do
+			local ty = -1.8 + (tier - 1) * 1.7
+			for dIdx, dir in ipairs({
+				Vector3.new(0, 0, -1),
+				Vector3.new(0, 0, 1),
+				Vector3.new(-1, 0, 0),
+				Vector3.new(1, 0, 0),
+			}) do
+				addRectHorn(parentFolder, "SESHorn_" .. tostring(tier) .. "_" .. tostring(dIdx), pivotPos + dir * 1.1 + Vector3.new(0, ty, 0), dir, 2.2, 1.85, 1.0, Color3.fromRGB(212, 218, 226), steelCol)
+			end
+		end
+	elseif visualType == "motralec_km10" then
+		-- KM Europ 10-Port stepped acoustic diffuser + nosecone
+		createPart({
+			Name = "KM10Drum",
+			Size = Vector3.new(3.8, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(64, 88, 122),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for ring = 1, 3 do
+			createPart({
+				Name = "KM10Diffuser_" .. tostring(ring),
+				Size = Vector3.new(0.6, 5.4, 5.4),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.2 + (ring - 1) * 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = Color3.fromRGB(194, 204, 216),
+				Material = Enum.Material.Metal,
+				Parent = parentFolder,
+			})
+		end
+		addConicalSkirt(parentFolder, "KM10Nosecone", pivotPos + Vector3.new(0, 2.0, 0), 1.4, 4.8, 1.6, steelCol, silverCol)
+	elseif visualType == "kockum_tyfon" then
+		-- Kockum Sonics Tyfon twin compressed-air dam horns
+		createPart({
+			Name = "TyfonManifold",
+			Size = Vector3.new(2.8, 2.4, 2.8),
+			Position = pivotPos,
+			Color = Color3.fromRGB(58, 64, 74),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addFlaredHorn(parentFolder, "TyfonHornL", pivotPos + Vector3.new(-1.3, 0.2, 0), Vector3.new(-1, 0, 0), 4.0, 3.2, Color3.fromRGB(238, 152, 26), darkCol, true)
+		addFlaredHorn(parentFolder, "TyfonHornR", pivotPos + Vector3.new(1.3, 0.2, 0), Vector3.new(1, 0, 0), 4.0, 3.2, Color3.fromRGB(238, 152, 26), darkCol, true)
+	elseif visualType == "fedsig_modulator" then
+		-- Federal Signal Modulator 6-tier wide fluted omni stack
+		createPart({
+			Name = "ModulatorCore",
+			Size = Vector3.new(7.2, 2.4, 2.4),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		for pod = 1, 6 do
+			local podCol = if pod % 2 == 0 then Color3.fromRGB(242, 240, 232) else Color3.fromRGB(224, 214, 194)
+			createPart({
+				Name = "ModulatorPod_" .. tostring(pod),
+				Size = Vector3.new(0.75, 5.4, 5.4),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.8 + (pod - 1) * 1.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = podCol,
+				Material = Enum.Material.SmoothPlastic,
+				Parent = parentFolder,
+			})
+		end
+		addConicalSkirt(parentFolder, "ModulatorCap", pivotPos + Vector3.new(0, 4.4, 0), 1.1, 5.4, 2.0, silverCol, steelCol)
+	elseif visualType == "haga_s4a_rotor" then
+		-- Historic Israeli Haga S4A civil-defense dual-skirt rotor siren
+		createPart({
+			Name = "HagaStator",
+			Size = Vector3.new(3.2, 3.6, 3.6),
+			CFrame = CFrame.new(pivotPos - Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(168, 154, 122),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		createPart({
+			Name = "HagaPorts",
+			Size = Vector3.new(0.9, 3.8, 3.8),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
+		addConicalSkirt(parentFolder, "HagaSkirt", pivotPos + Vector3.new(0, 1.0, 0), 1.8, 6.8, 2.4, Color3.fromRGB(196, 182, 148), steelCol)
+	elseif visualType == "ati_hpss32" then
 		-- ATI Systems HPSS32 stacked circular omni speaker discs
 		createPart({
 			Name = "ATICore",
-			Size = Vector3.new(2.0, 5.6, 2.0),
-			Position = pivotPos + Vector3.new(0, 0.3, 0),
-			Color = Color3.fromRGB(228, 222, 208),
+			Size = Vector3.new(5.6, 2.2, 2.2),
+			CFrame = CFrame.new(pivotPos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = darkCol,
 			Material = Enum.Material.Metal,
 			Parent = parentFolder,
 		})
 		for disc = 1, 4 do
 			createPart({
 				Name = "ATIDisc_" .. tostring(disc),
-				Size = Vector3.new(0.7, 4.8, 4.8),
-				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.6 + (disc - 1) * 1.35, 0))
-					* CFrame.Angles(0, 0, math.rad(90)),
+				Size = Vector3.new(0.75, 4.8, 4.8),
+				CFrame = CFrame.new(pivotPos + Vector3.new(0, -1.6 + (disc - 1) * 1.35, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 				Shape = Enum.PartType.Cylinder,
 				Color = if disc == 3 then accentColor else Color3.fromRGB(238, 234, 224),
 				Material = Enum.Material.Metal,
 				Parent = parentFolder,
 			})
 		end
+	else
+		createPart({
+			Name = "DefaultSirenCap",
+			Size = Vector3.new(3.2, 3.2, 3.2),
+			Position = pivotPos,
+			Color = Color3.fromRGB(140, 148, 160),
+			Material = Enum.Material.Metal,
+			Parent = parentFolder,
+		})
 	end
 
 	-- Directional acoustic beam cone for rotating models
@@ -1380,12 +2263,13 @@ local function buildSirenHeadGeometry(
 	end
 end
 
-local function buildSingleSiren(country: any, tower: any, index: number, worldPos: Vector3, sirensFolder: Folder)
+local function buildSingleSiren(country: any, tower: any, index: number, worldPos: Vector3, spotName: string, sirensFolder: Folder)
 	local sirenId = country.id .. "_" .. tostring(index)
 	local model = Instance.new("Model")
 	model.Name = sirenId
 	model:SetAttribute("SirenId", sirenId)
 	model:SetAttribute("CountryId", country.id)
+	model:SetAttribute("SpotName", spotName)
 	model:SetAttribute("Index", index)
 	model:SetAttribute("ModelName", tower.modelName)
 	model:SetAttribute("ShortName", tower.shortName)
@@ -1401,25 +2285,101 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 	model:SetAttribute("MaxHealth", SirenConfig.SIREN_MAX_HEALTH)
 	model:SetAttribute("DebrisLaunched", false)
 
+	-- Stepped concrete foundation + bolted DiamondPlate steel baseplate & anchor bolts
 	local basePad = createPart({
 		Name = "BasePad",
-		Size = Vector3.new(8, 1.2, 8),
-		Position = worldPos + Vector3.new(0, 0.6, 0),
+		Size = Vector3.new(8.4, 1.0, 8.4),
+		Position = worldPos + Vector3.new(0, 0.5, 0),
 		Color = Color3.fromRGB(74, 78, 86),
 		Material = Enum.Material.Concrete,
 		Parent = model,
 	})
+	createPart({
+		Name = "BasePlinth",
+		Size = Vector3.new(5.6, 0.8, 5.6),
+		Position = worldPos + Vector3.new(0, 1.4, 0),
+		Color = Color3.fromRGB(92, 98, 108),
+		Material = Enum.Material.Concrete,
+		Parent = model,
+	})
+	createPart({
+		Name = "BaseFlangePlate",
+		Size = Vector3.new(4.2, 0.4, 4.2),
+		Position = worldPos + Vector3.new(0, 2.0, 0),
+		Color = Color3.fromRGB(64, 70, 80),
+		Material = Enum.Material.DiamondPlate,
+		Parent = model,
+	})
+	for _, bx in ipairs({ -1.5, 1.5 }) do
+		for _, bz in ipairs({ -1.5, 1.5 }) do
+			createPart({
+				Name = "AnchorBolt",
+				Size = Vector3.new(0.42, 0.65, 0.42),
+				Position = worldPos + Vector3.new(bx, 2.25, bz),
+				Color = Color3.fromRGB(204, 212, 222),
+				Material = Enum.Material.Metal,
+				Parent = model,
+			})
+		end
+	end
 
+	-- NEMA 4X Control Cabinet with rain hood, door seam, latch & warning placard
 	local controlBox = createPart({
 		Name = "ControlBox",
 		Size = Vector3.new(2.6, 4.2, 1.8),
-		Position = worldPos + Vector3.new(0, 3.2, 2.2),
+		Position = worldPos + Vector3.new(0, 3.6, 2.2),
 		Color = Color3.fromRGB(92, 98, 108),
 		Material = Enum.Material.Metal,
 		Parent = model,
 	})
+	createPart({
+		Name = "ControlBoxHood",
+		Size = Vector3.new(2.9, 0.35, 2.1),
+		Position = worldPos + Vector3.new(0, 5.8, 2.2),
+		Color = Color3.fromRGB(70, 76, 86),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	createPart({
+		Name = "ControlDoorBezel",
+		Size = Vector3.new(2.0, 3.2, 0.16),
+		Position = worldPos + Vector3.new(0, 3.6, 3.12),
+		Color = Color3.fromRGB(48, 54, 62),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	createPart({
+		Name = "HighVoltagePlacard",
+		Size = Vector3.new(1.1, 0.6, 0.18),
+		Position = worldPos + Vector3.new(0, 4.5, 3.16),
+		Color = Color3.fromRGB(240, 192, 32),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = model,
+	})
 
-	-- Model-specific ground hardware (Thunderbolt blower box / HLS air bunker)
+	-- Rigid electrical conduit up the mast + alternating climbing rungs
+	createPart({
+		Name = "ConduitPipe",
+		Size = Vector3.new(19.5, 0.32, 0.32),
+		CFrame = CFrame.new(worldPos + Vector3.new(-0.95, 13.0, 0.6)) * CFrame.Angles(0, 0, math.rad(90)),
+		Shape = Enum.PartType.Cylinder,
+		Color = Color3.fromRGB(162, 170, 182),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	for rung = 1, 5 do
+		local sideSign = if rung % 2 == 0 then 1 else -1
+		createPart({
+			Name = "ClimbRung_" .. tostring(rung),
+			Size = Vector3.new(1.1, 0.24, 0.24),
+			Position = worldPos + Vector3.new(sideSign * 1.15, 6.2 + rung * 2.8, 0),
+			Color = Color3.fromRGB(168, 176, 186),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	end
+
+	-- Model-specific ground & mid-pole hardware
 	if tower.visualType == "thunderbolt_1000t" then
 		createPart({
 			Name = "BlowerCabinet",
@@ -1438,12 +2398,89 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
-	elseif tower.visualType == "hormann_hls273" then
+	elseif tower.visualType == "aca_p50" then
+		-- 50 HP 3-phase motor starter cabinet + dual power conduits
+		createPart({
+			Name = "P50StarterCabinet",
+			Size = Vector3.new(3.4, 4.6, 2.6),
+			Position = worldPos + Vector3.new(3.3, 3.3, 0),
+			Color = Color3.fromRGB(152, 160, 172),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "P50PowerConduit",
+			Size = Vector3.new(21, 0.45, 0.45),
+			CFrame = CFrame.new(worldPos + Vector3.new(1.5, 12.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Shape = Enum.PartType.Cylinder,
+			Color = Color3.fromRGB(132, 140, 152),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	elseif tower.visualType == "eows_612" then
+		-- Twin pole-mounted SiraTone battery/amplifier NEMA enclosures
+		createPart({
+			Name = "SiraToneAmpBoxL",
+			Size = Vector3.new(1.5, 3.0, 1.8),
+			Position = worldPos + Vector3.new(-1.5, 9.2, 0),
+			Color = Color3.fromRGB(184, 192, 204),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		createPart({
+			Name = "SiraToneAmpBoxR",
+			Size = Vector3.new(1.5, 3.0, 1.8),
+			Position = worldPos + Vector3.new(1.5, 9.2, 0),
+			Color = Color3.fromRGB(184, 192, 204),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	elseif tower.visualType == "hor_siro_drone" then
+		-- Vintage NYC Civil Defense cast-iron dark-green pole switchbox
+		createPart({
+			Name = "NYCCivilDefenseBox",
+			Size = Vector3.new(2.0, 2.6, 1.6),
+			Position = worldPos + Vector3.new(1.8, 9.4, 0),
+			Color = Color3.fromRGB(48, 88, 60),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	elseif tower.visualType == "chrysler_air_raid" then
+		createPart({
+			Name = "V8GeneratorBox",
+			Size = Vector3.new(3.6, 4.0, 3.0),
+			Position = worldPos + Vector3.new(3.2, 3.1, 0),
+			Color = Color3.fromRGB(196, 36, 36),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+	elseif tower.visualType == "hormann_hls273" or tower.visualType == "kockum_tyfon" then
+		local tankColor = if tower.visualType == "kockum_tyfon" then Color3.fromRGB(238, 152, 26) else Color3.fromRGB(108, 114, 124)
 		createPart({
 			Name = "CompressedAirTank",
 			Size = Vector3.new(3.4, 3.6, 4.2),
 			Position = worldPos + Vector3.new(-3.1, 2.8, 0),
-			Color = Color3.fromRGB(108, 114, 124),
+			Color = tankColor,
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		if tower.visualType == "kockum_tyfon" then
+			createPart({
+				Name = "AirFeedPipe",
+				Size = Vector3.new(22, 0.45, 0.45),
+				CFrame = CFrame.new(worldPos + Vector3.new(-1.4, 12, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Shape = Enum.PartType.Cylinder,
+				Color = tankColor,
+				Material = Enum.Material.Metal,
+				Parent = model,
+			})
+		end
+	elseif tower.visualType == "sonnenburg_ses2400" then
+		createPart({
+			Name = "MoWaSCabinet",
+			Size = Vector3.new(2.8, 4.2, 2.2),
+			Position = worldPos + Vector3.new(2.9, 3.2, 0),
+			Color = Color3.fromRGB(192, 198, 208),
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
@@ -1464,12 +2501,21 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 			Material = Enum.Material.Metal,
 			Parent = model,
 		})
+	elseif tower.visualType == "whelen_wps2908" then
+		createPart({
+			Name = "WhelenControllerBox",
+			Size = Vector3.new(2.2, 3.2, 2.0),
+			Position = worldPos + Vector3.new(2.0, 9.0, 0),
+			Color = Color3.fromRGB(214, 218, 224),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
 	end
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "SirenTogglePrompt"
 	prompt.ActionText = "Activate / Silence Siren"
-	prompt.ObjectText = tower.modelName .. " (" .. country.code .. ")"
+	prompt.ObjectText = tower.modelName .. " (" .. country.code .. " · " .. spotName .. ")"
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 14
@@ -1482,6 +2528,15 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 		CFrame = CFrame.new(worldPos + Vector3.new(0, 12, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 		Shape = Enum.PartType.Cylinder,
 		Color = Color3.fromRGB(122, 128, 138),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	createPart({
+		Name = "PoleTopFlange",
+		Size = Vector3.new(0.6, 2.8, 2.8),
+		CFrame = CFrame.new(worldPos + Vector3.new(0, 22.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Shape = Enum.PartType.Cylinder,
+		Color = Color3.fromRGB(76, 84, 96),
 		Material = Enum.Material.Metal,
 		Parent = model,
 	})
@@ -1501,10 +2556,32 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 	headFolder.Parent = model
 	buildSirenHeadGeometry(tower.visualType, tower.rotates, pivotPos, headFolder, country.accentColor)
 
+	local beaconOffsetY = 4.2
+	if tower.visualType == "eows_612" then
+		beaconOffsetY = 7.4
+	elseif tower.visualType == "whelen_wps2908"
+		or tower.visualType == "unipex_coastal"
+		or tower.visualType == "sonnenburg_ses2400"
+		or tower.visualType == "fedsig_modulator"
+		or tower.visualType == "toa_line_array"
+		or tower.visualType == "ati_hpss32" then
+		beaconOffsetY = 5.6
+	elseif tower.visualType == "aca_p50" or tower.visualType == "hor_siro_drone" then
+		beaconOffsetY = 5.0
+	end
+	createPart({
+		Name = "BeaconStem",
+		Size = Vector3.new(1.4, 0.35, 0.35),
+		CFrame = CFrame.new(pivotPos + Vector3.new(0, beaconOffsetY - 0.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Shape = Enum.PartType.Cylinder,
+		Color = Color3.fromRGB(168, 176, 188),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
 	local beacon = createPart({
 		Name = "Beacon",
 		Size = Vector3.new(1.8, 1.8, 1.8),
-		Position = pivotPos + Vector3.new(0, 4.2, 0),
+		Position = pivotPos + Vector3.new(0, beaconOffsetY, 0),
 		Shape = Enum.PartType.Ball,
 		Color = Color3.fromRGB(65, 65, 72),
 		Material = Enum.Material.Neon,
@@ -1560,7 +2637,7 @@ local function buildSingleSiren(country: any, tower: any, index: number, worldPo
 	billboard.Name = "StatusBillboard"
 	billboard.Adornee = headPivot
 	billboard.Size = UDim2.fromOffset(210, 60)
-	billboard.StudsOffset = Vector3.new(0, 7.2, 0)
+	billboard.StudsOffset = Vector3.new(0, 7.6, 0)
 	billboard.MaxDistance = 170
 	billboard.Parent = headPivot
 
@@ -1690,6 +2767,40 @@ local function buildCountryProps(countryId: string, center: Vector3, destFolder:
 	end
 end
 
+local function buildOutpostProps(countryId: string, center: Vector3, destFolder: Folder, spotIdx: number)
+	if countryId == "USA" then
+		if spotIdx >= 3 then
+			addDestructibleProp("USA_Spot3Substation", Vector3.new(11, 7, 8), center + Vector3.new(-24, 3.5, 20), Color3.fromRGB(168, 176, 188), Enum.Material.Concrete, destFolder)
+			addDestructibleProp("USA_Spot3Bunker", Vector3.new(10, 6, 9), center + Vector3.new(24, 3.0, 20), Color3.fromRGB(196, 186, 168), Enum.Material.Brick, destFolder)
+			addDestructibleProp("USA_Spot3Oak", Vector3.new(6, 10, 6), center + Vector3.new(18, 5, -26), Color3.fromRGB(54, 114, 58), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+		else
+			addDestructibleProp("USA_OutpostSilo", Vector3.new(7, 14, 7), center + Vector3.new(-22, 7, 20), Color3.fromRGB(196, 202, 212), Enum.Material.Metal, destFolder, Enum.PartType.Cylinder)
+			addDestructibleProp("USA_OutpostShed", Vector3.new(11, 7, 9), center + Vector3.new(22, 3.5, -20), Color3.fromRGB(172, 48, 44), Enum.Material.WoodPlanks, destFolder)
+			addDestructibleProp("USA_OutpostTree", Vector3.new(6, 10, 6), center + Vector3.new(0, 5, 28), Color3.fromRGB(52, 110, 56), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+		end
+	elseif countryId == "UK" then
+		addDestructibleProp("UK_OutpostPub", Vector3.new(12, 8, 9), center + Vector3.new(-20, 4, -20), Color3.fromRGB(148, 86, 70), Enum.Material.Brick, destFolder)
+		addDestructibleProp("UK_OutpostRoof", Vector3.new(13, 2.4, 10), center + Vector3.new(-20, 9.2, -20), Color3.fromRGB(56, 62, 68), Enum.Material.Slate, destFolder)
+		addDestructibleProp("UK_OutpostOak", Vector3.new(7, 9, 7), center + Vector3.new(18, 4.5, 22), Color3.fromRGB(56, 108, 60), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+	elseif countryId == "JPN" then
+		addDestructibleProp("JPN_OutpostStation", Vector3.new(12, 8, 9), center + Vector3.new(-22, 4, 20), Color3.fromRGB(224, 226, 232), Enum.Material.Concrete, destFolder)
+		addDestructibleProp("JPN_OutpostRoof", Vector3.new(13, 2.2, 10), center + Vector3.new(-22, 9.1, 20), Color3.fromRGB(48, 62, 84), Enum.Material.Slate, destFolder)
+		addDestructibleProp("JPN_OutpostSakura", Vector3.new(8, 7, 8), center + Vector3.new(22, 6, -20), Color3.fromRGB(246, 174, 200), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+	elseif countryId == "DEU" then
+		addDestructibleProp("DEU_OutpostMill", Vector3.new(11, 10, 10), center + Vector3.new(-20, 5, -20), Color3.fromRGB(226, 218, 200), Enum.Material.Plaster, destFolder)
+		addDestructibleProp("DEU_OutpostPine1", Vector3.new(5, 12, 5), center + Vector3.new(20, 6, 22), Color3.fromRGB(44, 88, 52), Enum.Material.Grass, destFolder)
+		addDestructibleProp("DEU_OutpostPine2", Vector3.new(5, 10, 5), center + Vector3.new(0, 5, 28), Color3.fromRGB(38, 78, 46), Enum.Material.Grass, destFolder)
+	elseif countryId == "FRA" then
+		addDestructibleProp("FRA_OutpostDamWall", Vector3.new(15, 9, 7), center + Vector3.new(-20, 4.5, 22), Color3.fromRGB(168, 174, 182), Enum.Material.Concrete, destFolder)
+		addDestructibleProp("FRA_OutpostHouse", Vector3.new(10, 7, 9), center + Vector3.new(22, 3.5, -20), Color3.fromRGB(232, 220, 198), Enum.Material.Limestone, destFolder)
+		addDestructibleProp("FRA_OutpostTree", Vector3.new(4, 13, 4), center + Vector3.new(0, 6.5, 28), Color3.fromRGB(54, 100, 64), Enum.Material.Grass, destFolder)
+	else
+		addDestructibleProp("ISR_OutpostBunker", Vector3.new(13, 7, 10), center + Vector3.new(-20, 3.5, -20), Color3.fromRGB(218, 198, 158), Enum.Material.Sandstone, destFolder)
+		addDestructibleProp("ISR_OutpostTower", Vector3.new(8, 12, 8), center + Vector3.new(20, 6, 22), Color3.fromRGB(224, 204, 166), Enum.Material.Sandstone, destFolder)
+		addDestructibleProp("ISR_OutpostPalm", Vector3.new(7, 4, 7), center + Vector3.new(0, 9, 28), Color3.fromRGB(82, 138, 66), Enum.Material.Grass, destFolder, Enum.PartType.Ball)
+	end
+end
+
 local function buildDynamicEntities()
 	local existingSirens = Workspace:FindFirstChild("Sirens")
 	if existingSirens then
@@ -1711,9 +2822,14 @@ local function buildDynamicEntities()
 	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 		local country = SirenConfig.COUNTRIES[countryId]
 		for idx, tower in ipairs(country.towers) do
-			buildSingleSiren(country, tower, idx, country.zoneCenter + tower.offset, sirensFolder)
+			local spotIdx = tower.spotIndex or 1
+			local spot = country.spots[spotIdx]
+			buildSingleSiren(country, tower, idx, spot.center + tower.offset, spot.name, sirensFolder)
 		end
-		buildCountryProps(countryId, country.zoneCenter, destFolder)
+		buildCountryProps(countryId, country.spots[1].center, destFolder)
+		for spotIdx = 2, #country.spots do
+			buildOutpostProps(countryId, country.spots[spotIdx].center, destFolder, spotIdx)
+		end
 	end
 end
 
@@ -1744,7 +2860,7 @@ rebuildRemote.OnServerEvent:Connect(function(player: Player)
 	onWorldRebuilt:Fire(player)
 	alertRemote:FireAllClients({
 		title = "WORLD REBUILT",
-		message = player.DisplayName .. " restored all 12 country sirens and landmarks.",
+		message = player.DisplayName .. " restored all " .. tostring(SirenConfig.getTotalSirenCount()) .. " country sirens and landmarks.",
 		color = Color3.fromRGB(64, 196, 128),
 	})
 end)
@@ -2115,17 +3231,25 @@ sirenCommandRemote.OnServerEvent:Connect(function(player: Player, action: any, p
 	end
 end)
 
-teleportRemote.OnServerEvent:Connect(function(player: Player, countryId: any)
-	if typeof(countryId) ~= "string" then
+teleportRemote.OnServerEvent:Connect(function(player: Player, targetPayload: any)
+	if typeof(targetPayload) ~= "string" then
 		return
 	end
 	local targetPos = Vector3.new(0, 6, 16)
-	if countryId ~= "PLAZA" then
-		local country = SirenConfig.COUNTRIES[countryId]
+	if targetPayload ~= "PLAZA" then
+		local countryId, spotIdxStr = string.match(targetPayload, "^([A-Z]+):(%d+)$")
+		local resolvedId = if countryId then countryId else targetPayload
+		local spotIdx = if spotIdxStr then tonumber(spotIdxStr) else 1
+		local country = SirenConfig.COUNTRIES[resolvedId]
 		if not country then
 			return
 		end
-		targetPos = country.zoneCenter + Vector3.new(0, 6, 0)
+		local spot = if country.spots and spotIdx then country.spots[spotIdx] else nil
+		if spot then
+			targetPos = spot.center + Vector3.new(0, 6, 0)
+		else
+			targetPos = country.zoneCenter + Vector3.new(0, 6, 0)
+		end
 	end
 	local char = player.Character
 	if not char then
@@ -2179,7 +3303,9 @@ sirenDamageRequest.Event:Connect(function(sirenId: string, damage: number, attac
 			victoryAnnounced = true
 			alertBroadcastRemote:FireAllClients({
 				title = "GLOBAL SILENCE ACHIEVED",
-				message = "All 12 world sirens have been obliterated! Click Rebuild World to play again.",
+				message = "All "
+					.. tostring(SirenConfig.getTotalSirenCount())
+					.. " world sirens have been obliterated! Click Rebuild World to play again.",
 				color = Color3.fromRGB(250, 204, 64),
 				victory = true,
 			})
@@ -3137,7 +4263,10 @@ local function makeMetricChip(name: string, labelText: string, valueText: string
 	return val
 end
 
-local intactValue = makeMetricChip("IntactChip", "INTACT SIRENS", "12 / 12", Color3.fromRGB(240, 245, 255))
+local totalWorldSirens = SirenConfig.getTotalSirenCount()
+local totalWorldSpots = SirenConfig.getTotalSpotCount()
+
+local intactValue = makeMetricChip("IntactChip", "INTACT SIRENS", tostring(totalWorldSirens) .. " / " .. tostring(totalWorldSirens), Color3.fromRGB(240, 245, 255))
 local activeValue = makeMetricChip("ActiveChip", "SOUNDING NOW", "0 ACTIVE", Color3.fromRGB(255, 190, 62))
 local formValue = makeMetricChip("FormChip", "PLAYER FORM", "OPERATOR", Color3.fromRGB(115, 210, 255))
 local scoreValue = makeMetricChip("ScoreChip", "STORM SCORE", "0 PTS", Color3.fromRGB(110, 224, 148))
@@ -3220,8 +4349,8 @@ local rebuildBtn = makeDockButton("RebuildBtn", "REBUILD WORLD", Color3.fromRGB(
 -- Global Siren Dispatch Panel
 local dispatchPanel = Instance.new("Frame")
 dispatchPanel.Name = "DispatchPanel"
-dispatchPanel.Size = UDim2.new(0, 600, 0, 440)
-dispatchPanel.Position = UDim2.new(0.5, -300, 0.5, -220)
+dispatchPanel.Size = UDim2.new(0, 660, 0, 490)
+dispatchPanel.Position = UDim2.new(0.5, -330, 0.5, -245)
 dispatchPanel.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
 dispatchPanel.BackgroundTransparency = 0.04
 dispatchPanel.Visible = false
@@ -3244,7 +4373,11 @@ panelTitle.Font = Enum.Font.GothamBold
 panelTitle.TextSize = 16
 panelTitle.TextColor3 = Color3.fromRGB(240, 245, 255)
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
-panelTitle.Text = "GLOBAL SIREN DISPATCH CONSOLE"
+panelTitle.Text = "GLOBAL SIREN DISPATCH CONSOLE ("
+	.. tostring(totalWorldSirens)
+	.. " SIRENS / "
+	.. tostring(totalWorldSpots)
+	.. " SPOTS)"
 panelTitle.Parent = panelHeader
 
 local closePanelBtn = Instance.new("TextButton")
@@ -3276,14 +4409,29 @@ type CountryRowRefs = {
 	statusLabel: TextLabel,
 	toggleBtn: TextButton,
 	modeBtn: TextButton,
+	towerBtns: { TextButton },
 }
 local countryRows: { [string]: CountryRowRefs } = {}
 
 for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	local country = SirenConfig.COUNTRIES[countryId]
+	local countryTotal = #country.towers
+	local numSpots = if country.spots then #country.spots else 1
+	local towerRowCount = math.max(1, math.ceil(countryTotal / 4))
+	local towersHeight = towerRowCount * 28 + (towerRowCount - 1) * 6
+
+	local goBtnWidth = if numSpots >= 3 then 38 else 46
+	local goGap = 4
+	local goGroupWidth = numSpots * goBtnWidth + math.max(0, numSpots - 1) * goGap
+	local rightPadding = 8
+	local modeBtnWidth = if numSpots >= 3 then 92 else 104
+	local toggleBtnWidth = if numSpots >= 3 then 82 else 90
+	local rightTotalWidth = goGroupWidth + 6 + modeBtnWidth + 6 + toggleBtnWidth + rightPadding
+	local textCutWidth = 54 + rightTotalWidth + 8
+
 	local row = Instance.new("Frame")
 	row.Name = "Row_" .. countryId
-	row.Size = UDim2.new(1, -8, 0, 66)
+	row.Size = UDim2.new(1, -8, 0, 68 + towersHeight + 8)
 	row.BackgroundColor3 = Color3.fromRGB(24, 30, 42)
 	row.BorderSizePixel = 0
 	row.Parent = countryScroll
@@ -3294,14 +4442,14 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	local flagFrame = Instance.new("Frame")
 	flagFrame.Name = "FlagIcon"
 	flagFrame.Size = UDim2.fromOffset(36, 24)
-	flagFrame.Position = UDim2.fromOffset(10, 21)
+	flagFrame.Position = UDim2.fromOffset(10, 20)
 	flagFrame.BorderSizePixel = 0
 	flagFrame.Parent = row
 	SirenConfig.populateFlagGui(countryId, flagFrame, false)
 	addStroke(flagFrame, Color3.fromRGB(70, 82, 102), 1)
 
 	local nameLbl = Instance.new("TextLabel")
-	nameLbl.Size = UDim2.new(1, -344, 0, 20)
+	nameLbl.Size = UDim2.new(1, -textCutWidth, 0, 20)
 	nameLbl.Position = UDim2.fromOffset(54, 6)
 	nameLbl.BackgroundTransparency = 1
 	nameLbl.Font = Enum.Font.GothamBold
@@ -3313,7 +4461,7 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	nameLbl.Parent = row
 
 	local modelLbl = Instance.new("TextLabel")
-	modelLbl.Size = UDim2.new(1, -344, 0, 16)
+	modelLbl.Size = UDim2.new(1, -textCutWidth, 0, 16)
 	modelLbl.Position = UDim2.fromOffset(54, 26)
 	modelLbl.BackgroundTransparency = 1
 	modelLbl.Font = Enum.Font.Gotham
@@ -3325,19 +4473,19 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	modelLbl.Parent = row
 
 	local statusLbl = Instance.new("TextLabel")
-	statusLbl.Size = UDim2.new(1, -344, 0, 16)
+	statusLbl.Size = UDim2.new(1, -textCutWidth, 0, 16)
 	statusLbl.Position = UDim2.fromOffset(54, 44)
 	statusLbl.BackgroundTransparency = 1
 	statusLbl.Font = Enum.Font.GothamSemibold
 	statusLbl.TextSize = 11
 	statusLbl.TextColor3 = Color3.fromRGB(130, 195, 145)
 	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
-	statusLbl.Text = "2/2 INTACT - STANDBY"
+	statusLbl.Text = tostring(countryTotal) .. "/" .. tostring(countryTotal) .. " INTACT - STANDBY"
 	statusLbl.Parent = row
 
 	local toggleBtn = Instance.new("TextButton")
-	toggleBtn.Size = UDim2.fromOffset(96, 36)
-	toggleBtn.Position = UDim2.new(1, -282, 0.5, -18)
+	toggleBtn.Size = UDim2.fromOffset(toggleBtnWidth, 36)
+	toggleBtn.Position = UDim2.new(1, -(goGroupWidth + 6 + modeBtnWidth + 6 + toggleBtnWidth + rightPadding), 0, 14)
 	toggleBtn.BackgroundColor3 = Color3.fromRGB(205, 82, 42)
 	toggleBtn.Font = Enum.Font.GothamBold
 	toggleBtn.TextSize = 12
@@ -3347,8 +4495,8 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	addCorner(toggleBtn, 6)
 
 	local modeBtn = Instance.new("TextButton")
-	modeBtn.Size = UDim2.fromOffset(112, 36)
-	modeBtn.Position = UDim2.new(1, -178, 0.5, -18)
+	modeBtn.Size = UDim2.fromOffset(modeBtnWidth, 36)
+	modeBtn.Position = UDim2.new(1, -(goGroupWidth + 6 + modeBtnWidth + rightPadding), 0, 14)
 	modeBtn.BackgroundColor3 = Color3.fromRGB(52, 62, 82)
 	modeBtn.Font = Enum.Font.GothamSemibold
 	modeBtn.TextSize = 11
@@ -3357,16 +4505,60 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	modeBtn.Parent = row
 	addCorner(modeBtn, 6)
 
-	local goBtn = Instance.new("TextButton")
-	goBtn.Size = UDim2.fromOffset(52, 36)
-	goBtn.Position = UDim2.new(1, -58, 0.5, -18)
-	goBtn.BackgroundColor3 = Color3.fromRGB(40, 110, 185)
-	goBtn.Font = Enum.Font.GothamBold
-	goBtn.TextSize = 12
-	goBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	goBtn.Text = "GO"
-	goBtn.Parent = row
-	addCorner(goBtn, 6)
+	for sIdx = 1, numSpots do
+		local offsetFromRight = rightPadding + (numSpots - sIdx) * (goBtnWidth + goGap) + goBtnWidth
+		local goBtn = Instance.new("TextButton")
+		goBtn.Name = "GoBtn_" .. tostring(sIdx)
+		goBtn.Size = UDim2.fromOffset(goBtnWidth, 36)
+		goBtn.Position = UDim2.new(1, -offsetFromRight, 0, 14)
+		goBtn.BackgroundColor3 = Color3.fromRGB(38 + sIdx * 6, 102 + sIdx * 10, 178 + sIdx * 10)
+		goBtn.Font = Enum.Font.GothamBold
+		goBtn.TextSize = if numSpots >= 3 then 10 else 11
+		goBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		goBtn.Text = "GO " .. tostring(sIdx)
+		goBtn.Parent = row
+		addCorner(goBtn, 6)
+
+		goBtn.Activated:Connect(function()
+			teleportRemote:FireServer(countryId .. ":" .. tostring(sIdx))
+		end)
+	end
+
+	-- Individual siren toggle buttons (#1–#N) in a clean 4-column grid
+	local towersRow = Instance.new("Frame")
+	towersRow.Name = "TowersRow"
+	towersRow.Size = UDim2.new(1, -20, 0, towersHeight)
+	towersRow.Position = UDim2.fromOffset(10, 68)
+	towersRow.BackgroundTransparency = 1
+	towersRow.Parent = row
+
+	local towersGrid = Instance.new("UIGridLayout")
+	towersGrid.CellSize = UDim2.new(0.25, -5, 0, 28)
+	towersGrid.CellPadding = UDim2.fromOffset(6, 6)
+	towersGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	towersGrid.Parent = towersRow
+
+	local towerBtns: { TextButton } = {}
+	for idx, tower in ipairs(country.towers) do
+		local tBtn = Instance.new("TextButton")
+		tBtn.Name = "TowerBtn_" .. tostring(idx)
+		tBtn.LayoutOrder = idx
+		tBtn.BackgroundColor3 = Color3.fromRGB(34, 42, 58)
+		tBtn.Font = Enum.Font.GothamSemibold
+		tBtn.TextSize = 10
+		tBtn.TextColor3 = Color3.fromRGB(224, 232, 245)
+		tBtn.TextTruncate = Enum.TextTruncate.AtEnd
+		tBtn.Text = "#" .. tostring(idx) .. " " .. tower.shortName
+		tBtn.Parent = towersRow
+		addCorner(tBtn, 5)
+		addStroke(tBtn, Color3.fromRGB(58, 70, 92), 1)
+
+		local sirenId = countryId .. "_" .. tostring(idx)
+		tBtn.Activated:Connect(function()
+			sirenCommandRemote:FireServer("toggle_siren", sirenId)
+		end)
+		table.insert(towerBtns, tBtn)
+	end
 
 	toggleBtn.Activated:Connect(function()
 		sirenCommandRemote:FireServer("toggle_country", countryId)
@@ -3374,14 +4566,12 @@ for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
 	modeBtn.Activated:Connect(function()
 		sirenCommandRemote:FireServer("set_mode", { countryId = countryId })
 	end)
-	goBtn.Activated:Connect(function()
-		teleportRemote:FireServer(countryId)
-	end)
 
 	countryRows[countryId] = {
 		statusLabel = statusLbl,
 		toggleBtn = toggleBtn,
 		modeBtn = modeBtn,
+		towerBtns = towerBtns,
 	}
 end
 
@@ -3400,7 +4590,7 @@ footerLayout.Parent = panelFooter
 
 local function makeFooterBtn(text: string, bg: Color3): TextButton
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(168, 38)
+	b.Size = UDim2.fromOffset(196, 38)
 	b.BackgroundColor3 = bg
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 12
@@ -3444,7 +4634,9 @@ vicBody.Font = Enum.Font.Gotham
 vicBody.TextSize = 14
 vicBody.TextWrapped = true
 vicBody.TextColor3 = Color3.fromRGB(220, 228, 242)
-vicBody.Text = "All 12 country sirens have been demolished by tornado fury. Rebuild the world to trigger another global alarm storm."
+vicBody.Text = "All "
+	.. tostring(totalWorldSirens)
+	.. " country sirens have been demolished by tornado fury. Rebuild the world to trigger another global alarm storm."
 vicBody.Parent = victoryOverlay
 
 local vicRebuildBtn = Instance.new("TextButton")
@@ -3463,9 +4655,11 @@ local function refreshUi()
 	local totalActive = 0
 
 	for _, countryId in ipairs(SirenConfig.COUNTRY_ORDER) do
+		local country = SirenConfig.COUNTRIES[countryId]
+		local countryTotal = #country.towers
 		local intact = 0
 		local active = 0
-		local mode = SirenConfig.COUNTRIES[countryId].defaultMode
+		local mode = country.defaultMode
 		for _, st in pairs(sirenStates) do
 			if st.countryId == countryId then
 				mode = st.mode
@@ -3484,25 +4678,40 @@ local function refreshUi()
 		if refs then
 			refs.modeBtn.Text = mode
 			if intact == 0 then
-				refs.statusLabel.Text = "0/2 INTACT - DESTROYED"
+				refs.statusLabel.Text = "0/" .. tostring(countryTotal) .. " INTACT - DESTROYED"
 				refs.statusLabel.TextColor3 = Color3.fromRGB(235, 92, 86)
 				refs.toggleBtn.Text = "OFFLINE"
 				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(58, 62, 72)
 			elseif active > 0 then
-				refs.statusLabel.Text = tostring(intact) .. "/2 INTACT - SOUNDING"
+				refs.statusLabel.Text = tostring(intact) .. "/" .. tostring(countryTotal) .. " INTACT - SOUNDING"
 				refs.statusLabel.TextColor3 = Color3.fromRGB(255, 195, 68)
 				refs.toggleBtn.Text = "SILENCE"
 				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(64, 152, 92)
 			else
-				refs.statusLabel.Text = tostring(intact) .. "/2 INTACT - STANDBY"
+				refs.statusLabel.Text = tostring(intact) .. "/" .. tostring(countryTotal) .. " INTACT - STANDBY"
 				refs.statusLabel.TextColor3 = Color3.fromRGB(130, 195, 145)
 				refs.toggleBtn.Text = "ACTIVATE"
 				refs.toggleBtn.BackgroundColor3 = Color3.fromRGB(205, 82, 42)
 			end
+
+			for idx, tBtn in ipairs(refs.towerBtns) do
+				local sirenId = countryId .. "_" .. tostring(idx)
+				local st = sirenStates[sirenId]
+				if st and st.destroyed then
+					tBtn.BackgroundColor3 = Color3.fromRGB(48, 30, 34)
+					tBtn.TextColor3 = Color3.fromRGB(165, 110, 110)
+				elseif st and st.active then
+					tBtn.BackgroundColor3 = Color3.fromRGB(196, 118, 32)
+					tBtn.TextColor3 = Color3.fromRGB(255, 250, 235)
+				else
+					tBtn.BackgroundColor3 = Color3.fromRGB(34, 42, 58)
+					tBtn.TextColor3 = Color3.fromRGB(224, 232, 245)
+				end
+			end
 		end
 	end
 
-	intactValue.Text = tostring(totalIntact) .. " / 12"
+	intactValue.Text = tostring(totalIntact) .. " / " .. tostring(totalWorldSirens)
 	activeValue.Text = tostring(totalActive) .. " ACTIVE"
 	scoreValue.Text = tostring(tornadoState.score) .. " PTS"
 
